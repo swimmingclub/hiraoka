@@ -1,0 +1,996 @@
+<title>熱力学ドリル</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap">
+<style>
+/* Layout: engineering graph-paper ground, sticky tab bar, one working column; Q = heat (orange), W = work (blue), ΔU = green */
+:root{
+  --bg:#eef2ef; --grid:#dbe3de; --surface:#fbfcfb; --surface2:#e4ebe7;
+  --ink:#16252c; --muted:#5a6b72; --line:#c3cfca;
+  --accent:#0d6b66; --accent-ink:#ffffff;
+  --q:#d4520f; --w:#1d6fc0; --u:#2c8a3e; --h:#8f3aa8;
+  --ok:#2c8a3e; --ng:#c92a2a; --okbg:#e3f3e6; --ngbg:#fbe5e5;
+  --f-display:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+  --f-body:"IBM Plex Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1517; --grid:#18211f; --surface:#162022; --surface2:#1e2a2c;
+  --ink:#e2eae7; --muted:#93a5a6; --line:#2d3c3d;
+  --accent:#3fb8ae; --accent-ink:#06201e;
+  --q:#ff8a4c; --w:#5aa9f5; --u:#5fcf73; --h:#cf7ee8;
+  --ok:#5fcf73; --ng:#ff6b6b; --okbg:#173322; --ngbg:#3a1a1c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1517; --grid:#18211f; --surface:#162022; --surface2:#1e2a2c;
+  --ink:#e2eae7; --muted:#93a5a6; --line:#2d3c3d;
+  --accent:#3fb8ae; --accent-ink:#06201e;
+  --q:#ff8a4c; --w:#5aa9f5; --u:#5fcf73; --h:#cf7ee8;
+  --ok:#5fcf73; --ng:#ff6b6b; --okbg:#173322; --ngbg:#3a1a1c; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.7;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.wrap{max-width:1060px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+.brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding-block:14px 6px}
+.brand h1{font-family:var(--f-display);font-weight:900;font-size:1.6rem;margin:0;letter-spacing:.02em}
+.brand h1 span{color:var(--accent)}
+.brand p{margin:0;color:var(--muted);font-size:.85rem}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav.tabs a{padding:8px 14px;text-decoration:none;color:var(--muted);font-weight:500;border-bottom:3px solid transparent;white-space:nowrap}
+nav.tabs a:hover{color:var(--ink)}
+nav.tabs a[aria-current="page"]{color:var(--accent);border-bottom-color:var(--accent);font-weight:700}
+main{padding-block:24px 64px}
+h2{font-family:var(--f-display);font-weight:700;font-size:1.3rem;margin:0 0 4px;text-wrap:balance}
+h3{font-family:var(--f-display);font-weight:700;font-size:1.05rem;margin:0 0 8px}
+.lead{color:var(--muted);margin:0 0 18px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px}
+.stack{display:flex;flex-direction:column;gap:16px}
+.row{display:flex;gap:16px;flex-wrap:wrap}
+.row>*{min-width:0}
+.mono,.v{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.v{font-weight:600;white-space:nowrap}
+.f{font-family:var(--f-mono);font-size:.93em;background:var(--surface2);padding:1px 6px;border-radius:3px;white-space:nowrap}
+.eyebrow{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.chip{display:inline-block;font-size:.72rem;font-weight:700;padding:1px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted);letter-spacing:.04em}
+.chip.c1{color:var(--accent);border-color:var(--accent)}
+.chip.c2{color:var(--w);border-color:var(--w)}
+.chip.c3{color:var(--q);border-color:var(--q)}
+
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:5px;padding:8px 16px;font-weight:700}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.ghost:hover{border-color:var(--accent);color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+select,input[type=number],input[type=text]{background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:6px 8px;min-width:0}
+input[type=range]{accent-color:var(--accent);width:100%}
+label.fld{display:flex;flex-direction:column;gap:3px;font-size:.82rem;color:var(--muted);font-weight:500}
+[hidden]{display:none!important}
+label.fld input,label.fld select{width:100%}
+label.fld .lt{display:block}
+label.fld span.val{font-family:var(--f-mono);color:var(--ink);font-weight:600}
+
+/* practice */
+.practice{display:grid;grid-template-columns:260px 1fr;gap:20px;align-items:start}
+.topics{position:sticky;top:110px;max-height:calc(100vh - 130px);overflow:auto}
+.topics .grp{margin-bottom:12px}
+.topics .grp h4{margin:0 0 4px;font-size:.8rem;color:var(--muted);letter-spacing:.06em}
+.topics button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;background:none;border:0;padding:5px 8px;border-radius:4px;font-size:.88rem}
+.topics button:hover{background:var(--surface2)}
+.topics button.on{background:var(--accent);color:var(--accent-ink)}
+.topics button .cnt{font-family:var(--f-mono);font-size:.75rem;opacity:.75}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.filters label{display:flex;gap:5px;align-items:center;font-size:.85rem;background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:3px 10px;cursor:pointer}
+.qcard{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:20px}
+.qhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.qhead .t{font-weight:700}
+.qtext{font-size:1.02rem;margin:0 0 14px}
+.given{font-size:.85rem;color:var(--muted);margin:-6px 0 14px}
+.ansrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ansrow input{width:170px;font-family:var(--f-mono)}
+.unit{font-family:var(--f-mono);color:var(--muted)}
+.choices{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.choices label{display:flex;gap:10px;align-items:flex-start;padding:8px 12px;border:1px solid var(--line);border-radius:5px;cursor:pointer;background:var(--surface)}
+.choices label:hover{border-color:var(--accent)}
+.choices input{margin-top:6px}
+.choices label.right{border-color:var(--ok);background:var(--okbg)}
+.choices label.wrong{border-color:var(--ng);background:var(--ngbg)}
+.verdict{margin-top:12px;padding:8px 12px;border-radius:5px;font-weight:700}
+.verdict.ok{background:var(--okbg);color:var(--ok)}
+.verdict.ng{background:var(--ngbg);color:var(--ng)}
+.sol{margin-top:12px;border-top:1px dashed var(--line);padding-top:12px}
+.sol ol{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:4px}
+.sol .final{margin-top:8px;font-weight:700}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.score{display:flex;gap:14px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
+.score b{font-family:var(--f-mono);color:var(--ink)}
+
+/* summary */
+.sumgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.sumgrid .panel h3{display:flex;gap:8px;align-items:center}
+.eqlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.eqlist li{display:flex;flex-direction:column;gap:1px}
+.eqlist li .f{align-self:flex-start;white-space:normal}
+.eqlist li small{color:var(--muted)}
+.tblwrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{font-size:.78rem;color:var(--muted);font-weight:700;letter-spacing:.04em}
+td.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.note{font-size:.85rem;color:var(--muted);border-left:3px solid var(--accent);padding-left:10px;margin:10px 0 0}
+
+/* exam */
+.examq{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px}
+.examq .num{font-family:var(--f-mono);font-weight:700;color:var(--accent);margin-right:6px}
+.examres{font-family:var(--f-display);font-size:2rem;font-weight:900}
+
+/* sim */
+.subtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.subtabs button{background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:5px 14px;font-weight:500}
+.subtabs button.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.simgrid{display:grid;grid-template-columns:300px 1fr;gap:16px;align-items:start}
+.ctrls{display:flex;flex-direction:column;gap:12px}
+.ctrls .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.canvasbox{position:relative;width:100%}
+canvas{display:block;width:100%}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.8rem;color:var(--muted)}
+.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:4px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.kv div{background:var(--surface2);border-radius:5px;padding:8px 10px}
+.kv .k{font-size:.75rem;color:var(--muted);font-weight:700}
+.kv .vv{font-family:var(--f-mono);font-weight:600;font-variant-numeric:tabular-nums}
+.kv .q .vv{color:var(--q)} .kv .w .vv{color:var(--w)} .kv .u .vv{color:var(--u)} .kv .h .vv{color:var(--h)}
+.bars{display:flex;flex-direction:column;gap:6px}
+.bar{display:grid;grid-template-columns:90px 1fr 110px;gap:8px;align-items:center;font-size:.85rem}
+.bar .track{position:relative;height:16px;background:var(--surface2);border-radius:3px}
+.bar .track::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--muted)}
+.bar .fill{position:absolute;top:0;bottom:0;border-radius:3px}
+.bar .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.balance{font-family:var(--f-mono);font-size:.95rem;background:var(--surface2);padding:8px 12px;border-radius:5px;overflow-x:auto;white-space:nowrap}
+.warn{color:var(--ng);font-weight:700}
+
+@media (max-width:820px){
+  .practice,.simgrid{grid-template-columns:1fr}
+  .topics{position:static;max-height:none}
+  .topics .list{display:flex;flex-wrap:wrap;gap:4px}
+  .topics button{width:auto;border:1px solid var(--line)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <h1>熱力学<span>ドリル</span></h1>
+      <p>基礎概念 → 第一法則 → 完全ガス｜数値は毎回ランダム・解答手順つき</p>
+    </div>
+    <nav class="tabs" aria-label="セクション">
+      <a href="#practice" data-view="practice">問題演習</a>
+      <a href="#exam" data-view="exam">模擬テスト</a>
+      <a href="#sim" data-view="sim">シミュレータ</a>
+      <a href="#summary" data-view="summary">要点まとめ</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- ============ PRACTICE ============ -->
+<section id="v-practice" data-v="practice">
+  <h2>問題演習</h2>
+  <p class="lead">左から分野を選ぶか「ランダム」で出題。計算問題は答えの数値を入力して判定（±1% まで正解扱い）。「数値を変える」で同じ型を何度でも解けます。</p>
+  <div class="practice">
+    <aside class="panel topics" id="topicList"></aside>
+    <div class="stack">
+      <div class="filters" id="chFilter">
+        <label><input type="checkbox" value="1" checked> 1 基礎概念</label>
+        <label><input type="checkbox" value="2" checked> 2 第一法則</label>
+        <label><input type="checkbox" value="3" checked> 3 完全ガス</label>
+      </div>
+      <div id="qArea"></div>
+      <div class="score" id="scoreBox"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ EXAM ============ -->
+<section id="v-exam" data-v="exam" hidden>
+  <h2>模擬テスト</h2>
+  <p class="lead">計算 7 問＋概念 3 問の 10 問セット。全部解いてから「採点する」を押すと、正誤と解き方がまとめて表示されます。</p>
+  <div class="panel" style="margin-bottom:16px">
+    <div class="row" style="align-items:center">
+      <div class="filters" id="exFilter" style="margin:0">
+        <label><input type="checkbox" value="1" checked> 1 基礎概念</label>
+        <label><input type="checkbox" value="2" checked> 2 第一法則</label>
+        <label><input type="checkbox" value="3" checked> 3 完全ガス</label>
+      </div>
+      <button class="btn" id="exNew">新しいセットを作る</button>
+      <span class="mono" id="exTimer" style="color:var(--muted)"></span>
+    </div>
+  </div>
+  <div class="stack" id="exList"></div>
+  <div class="actions"><button class="btn" id="exGrade">採点する</button></div>
+  <div id="exResult" style="margin-top:16px"></div>
+</section>
+
+<!-- ============ SIM ============ -->
+<section id="v-sim" data-v="sim" hidden>
+  <h2>シミュレータ</h2>
+  <p class="lead">条件を動かして、数値と線図がどう変わるかを確かめましょう。</p>
+  <div class="subtabs" id="simTabs">
+    <button data-s="proc" class="on">完全ガスの状態変化（p–V 線図）</button>
+    <button data-s="flow">開いた系（定常流動）</button>
+    <button data-s="conv">圧力・温度の換算</button>
+  </div>
+
+  <!-- process sim -->
+  <div data-sim="proc">
+    <div class="simgrid">
+      <div class="panel ctrls">
+        <label class="fld">気体
+          <select id="sGas"></select>
+        </label>
+        <label class="fld">変化の種類
+          <select id="sProc">
+            <option value="v">等積変化（V = 一定, n = ∞）</option>
+            <option value="p">等圧変化（p = 一定, n = 0）</option>
+            <option value="T">等温変化（T = 一定, n = 1）</option>
+            <option value="s" selected>断熱変化（pV^κ = 一定, n = κ）</option>
+            <option value="n">ポリトロープ変化（pV^n = 一定）</option>
+          </select>
+        </label>
+        <label class="fld" id="nWrap"><span class="lt">ポリトロープ指数 n = <span class="val" id="nVal"></span></span>
+          <input type="range" id="sN" min="0" max="3" step="0.01" value="1.3">
+        </label>
+        <div class="two">
+          <label class="fld">質量 m [kg]<input type="number" id="sM" value="1" step="0.1" min="0.01"></label>
+          <label class="fld">p₁ [kPa]<input type="number" id="sP1" value="100" step="10" min="1"></label>
+        </div>
+        <label class="fld"><span class="lt">T₁ [K]（= <span class="val" id="t1c"></span> ℃）</span><input type="number" id="sT1" value="300" step="5" min="1"></label>
+        <label class="fld" id="rWrap"><span class="lt"><span id="rLab">体積比 V₂/V₁</span> = <span class="val" id="rVal"></span></span>
+          <input type="range" id="sR" min="-2.3" max="2.3" step="0.01" value="-1.609">
+        </label>
+        <div class="row" style="gap:8px">
+          <button class="btn" id="sPlay">▶ 変化を再生</button>
+          <label style="display:flex;gap:6px;align-items:center;font-size:.85rem"><input type="checkbox" id="sWt"> 工業仕事の面積を表示</label>
+        </div>
+        <p class="note" id="sNote"></p>
+      </div>
+      <div class="stack">
+        <div class="panel">
+          <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
+            <h3 style="margin:0">p–V 線図</h3>
+            <div class="legend">
+              <span><i style="background:var(--accent)"></i>この変化</span>
+              <span><i style="background:var(--muted);opacity:.6"></i>等温線(参考)</span>
+              <span><i style="background:var(--q);opacity:.6"></i>断熱線(参考)</span>
+            </div>
+          </div>
+          <div class="row" style="align-items:stretch">
+            <div class="canvasbox" style="flex:3 1 340px"><canvas id="pv" height="320"></canvas></div>
+            <div class="canvasbox" style="flex:1 1 140px;max-width:220px"><canvas id="cyl" height="320"></canvas></div>
+          </div>
+        </div>
+        <div class="panel stack" style="gap:12px">
+          <div class="balance" id="sBal"></div>
+          <div class="bars" id="sBars"></div>
+          <div class="kv" id="sKV"></div>
+          <div class="tblwrap"><table id="sTbl"></table></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- flow sim -->
+  <div data-sim="flow" hidden>
+    <div class="simgrid">
+      <div class="panel ctrls">
+        <label class="fld">機器
+          <select id="fDev">
+            <option value="turbine">ガスタービン</option>
+            <option value="comp">圧縮機</option>
+            <option value="nozzle">ノズル</option>
+            <option value="diffuser">ディフューザ</option>
+            <option value="heater">加熱器（熱交換器）</option>
+          </select>
+        </label>
+        <label class="fld">気体<select id="fGas"></select></label>
+        <label class="fld">求める量
+          <select id="fUnk">
+            <option value="Wt">工業仕事（動力）Ẇt</option>
+            <option value="Q">熱量 Q̇</option>
+            <option value="w2">出口流速 w₂</option>
+          </select>
+        </label>
+        <div class="two">
+          <label class="fld">ṁ [kg/s]<input type="number" id="fM" step="0.1"></label>
+          <label class="fld" id="fQw">Q̇ [kW]（入る＋）<input type="number" id="fQ" step="1"></label>
+          <label class="fld">T₁ [K]<input type="number" id="fT1" step="5"></label>
+          <label class="fld">T₂ [K]<input type="number" id="fT2" step="5"></label>
+          <label class="fld">w₁ [m/s]<input type="number" id="fW1" step="5"></label>
+          <label class="fld" id="fW2w">w₂ [m/s]<input type="number" id="fW2" step="5"></label>
+          <label class="fld">z₁ [m]<input type="number" id="fZ1" step="1"></label>
+          <label class="fld">z₂ [m]<input type="number" id="fZ2" step="1"></label>
+          <label class="fld" id="fWtw">Ẇt [kW]（する＋）<input type="number" id="fWt" step="1"></label>
+        </div>
+        <p class="note">流速は教科書により c や u とも書きます。運動エネルギー w²/2 は J/kg なので 1000 で割って kJ/kg にそろえます。</p>
+      </div>
+      <div class="stack">
+        <div class="panel">
+          <h3>エネルギー収支</h3>
+          <svg id="fSvg" viewBox="0 0 520 170" style="width:100%;height:auto;display:block" role="img" aria-label="機器の模式図"></svg>
+        </div>
+        <div class="panel stack" style="gap:12px">
+          <div class="balance" id="fEq"></div>
+          <div class="bars" id="fBars"></div>
+          <div class="kv" id="fKV"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- converter -->
+  <div data-sim="conv" hidden>
+    <div class="row">
+      <div class="panel" style="flex:1 1 360px">
+        <h3>圧力の換算（ゲージ圧 ⇔ 絶対圧）</h3>
+        <div class="row" style="gap:8px;align-items:flex-end;margin-bottom:12px">
+          <label class="fld" style="flex:1 1 120px">値<input type="number" id="cP" value="250" step="any"></label>
+          <label class="fld">単位<select id="cPu"></select></label>
+          <label class="fld">種類<select id="cPk"><option value="g">ゲージ圧</option><option value="a">絶対圧</option></select></label>
+          <label class="fld" style="flex:1 1 110px">大気圧 [kPa]<input type="number" id="cPa" value="101.325" step="any"></label>
+        </div>
+        <div class="tblwrap"><table id="cPt"></table></div>
+        <p class="note">p<sub>abs</sub> = p<sub>g</sub> + p<sub>atm</sub>。真空計の読み（真空度）は p<sub>abs</sub> = p<sub>atm</sub> − p<sub>vac</sub>。状態方程式には必ず絶対圧を使います。</p>
+      </div>
+      <div class="panel" style="flex:1 1 300px">
+        <h3>温度の換算</h3>
+        <div class="row" style="gap:8px;align-items:flex-end;margin-bottom:12px">
+          <label class="fld" style="flex:1 1 120px">値<input type="number" id="cT" value="25" step="any"></label>
+          <label class="fld">単位<select id="cTu"><option value="C">℃</option><option value="K">K</option><option value="F">℉</option></select></label>
+        </div>
+        <div class="tblwrap"><table id="cTt"></table></div>
+        <p class="note">温度「差」は ℃ でも K でも同じ数値（ΔT = 10 K = 10 ℃）。比や状態方程式では必ず K を使います。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SUMMARY ============ -->
+<section id="v-summary" data-v="summary" hidden>
+  <h2>要点まとめ</h2>
+  <p class="lead">試験直前に見直す公式と考え方。記号は一般的な教科書に合わせています（仕事を L、流速を c と書く教科書もあります）。</p>
+  <div class="sumgrid">
+    <div class="panel">
+      <h3><span class="chip c1">1</span>基礎概念・単位</h3>
+      <ul class="eqlist">
+        <li><span class="f">p_abs = p_g + p_atm</span><small>状態方程式には絶対圧。1 atm = 101.325 kPa、1 bar = 100 kPa</small></li>
+        <li><span class="f">T [K] = t [℃] + 273.15</span><small>温度差は K と ℃ で同じ値</small></li>
+        <li><span class="f">p = ρ g h</span><small>液柱の圧力。水銀 ρ = 13.6×10³ kg/m³、760 mmHg ≒ 101.3 kPa</small></li>
+        <li><span class="f">v = V/m = 1/ρ</span><small>比体積 [m³/kg]。小文字は単位質量あたり</small></li>
+        <li><span class="f">Q = m c ΔT</span><small>顕熱。水 c ≒ 4.19 kJ/(kg·K)</small></li>
+        <li><span class="f">1 kPa·m³ = 1 kJ</span><small>p·V の単位換算でよく使う</small></li>
+      </ul>
+      <p class="note">状態量（p, V, T, U, H …）は経路によらない。熱 Q と仕事 W は経路で変わる「過程量」。示量性（V, U, m）は質量に比例、示強性（p, T, v）は比例しない。第0法則：A と C、B と C が熱平衡なら A と B も熱平衡（温度計の原理）。</p>
+    </div>
+    <div class="panel">
+      <h3><span class="chip c2">2</span>熱力学第一法則</h3>
+      <ul class="eqlist">
+        <li><span class="f">Q₁₂ = U₂ − U₁ + W₁₂</span><small>閉じた系。Q：系に入る熱が正、W：系がする仕事が正</small></li>
+        <li><span class="f">W₁₂ = ∫p dV</span><small>絶対仕事（膨張仕事）。p–V 線図で曲線と V 軸の間の面積</small></li>
+        <li><span class="f">H = U + pV,  h = u + pv</span><small>エンタルピー。pv は流動仕事</small></li>
+        <li><span class="f">Wt₁₂ = −∫V dp</span><small>工業仕事。p–V 線図で曲線と p 軸の間の面積</small></li>
+        <li><span class="f">Q₁₂ = H₂ − H₁ + Wt₁₂</span><small>第一法則の第2の形（∫V dp で書いた形）</small></li>
+        <li><span class="f">Q̇ − Ẇt = ṁ[(h₂−h₁) + (w₂²−w₁²)/2 + g(z₂−z₁)]</span><small>定常流動系（開いた系）。単位をそろえる（w²/2 は J/kg）</small></li>
+      </ul>
+      <p class="note">タービン・圧縮機：Q̇ ≒ 0、運動エネルギー変化小 → Ẇt = ṁ(h₁−h₂)。ノズル：Ẇt = 0、Q̇ = 0 → w₂ = √(w₁² + 2(h₁−h₂))。ボイラ・熱交換器：Ẇt = 0 → Q̇ = ṁ(h₂−h₁)。第一種永久機関は第一法則により不可能。</p>
+    </div>
+    <div class="panel">
+      <h3><span class="chip c3">3</span>完全ガス（理想気体）</h3>
+      <ul class="eqlist">
+        <li><span class="f">pV = mRT,  pv = RT</span><small>p は絶対圧 [kPa] なら R は kJ/(kg·K)</small></li>
+        <li><span class="f">R = R₀ / M</span><small>一般ガス定数 R₀ = 8.314 kJ/(kmol·K)、M はモル質量 [kg/kmol]</small></li>
+        <li><span class="f">cp − cv = R,  κ = cp/cv</span><small>マイヤーの関係・比熱比</small></li>
+        <li><span class="f">cv = R/(κ−1),  cp = κR/(κ−1)</span><small>空気：R = 0.287, cv = 0.718, cp = 1.005 kJ/(kg·K), κ = 1.4</small></li>
+        <li><span class="f">dU = m cv dT,  dH = m cp dT</span><small>U, H は温度だけの関数（ジュールの実験）</small></li>
+        <li><span class="f">p₁V₁/T₁ = p₂V₂/T₂</span><small>同じ質量の気体の2状態</small></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:16px">
+    <h3>状態変化の一覧（質量 m の完全ガス、1→2）</h3>
+    <div class="tblwrap">
+      <table>
+        <thead><tr><th>変化</th><th>n</th><th>関係式</th><th>絶対仕事 W₁₂</th><th>工業仕事 Wt₁₂</th><th>熱量 Q₁₂</th></tr></thead>
+        <tbody>
+          <tr><td>等積</td><td class="num">∞</td><td>p/T = 一定</td><td>0</td><td>V(p₁ − p₂)</td><td>m cv (T₂ − T₁)</td></tr>
+          <tr><td>等圧</td><td class="num">0</td><td>V/T = 一定</td><td>p(V₂ − V₁) = mR(T₂ − T₁)</td><td>0</td><td>m cp (T₂ − T₁)</td></tr>
+          <tr><td>等温</td><td class="num">1</td><td>pV = 一定</td><td>mRT ln(V₂/V₁) = mRT ln(p₁/p₂)</td><td>W₁₂ と同じ</td><td>W₁₂ と同じ（ΔU = 0）</td></tr>
+          <tr><td>断熱（可逆）</td><td class="num">κ</td><td>pV<sup>κ</sup> = 一定<br>TV<sup>κ−1</sup> = 一定<br>T/p<sup>(κ−1)/κ</sup> = 一定</td><td>(p₁V₁ − p₂V₂)/(κ − 1)<br>= m cv (T₁ − T₂)</td><td>κ W₁₂</td><td>0</td></tr>
+          <tr><td>ポリトロープ</td><td class="num">n</td><td>pV<sup>n</sup> = 一定<br>T₂/T₁ = (V₁/V₂)<sup>n−1</sup> = (p₂/p₁)<sup>(n−1)/n</sup></td><td>mR(T₁ − T₂)/(n − 1)</td><td>n W₁₂</td><td>m cn (T₂ − T₁)<br>cn = cv (n − κ)/(n − 1)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">1 &lt; n &lt; κ では cn &lt; 0。圧縮すると温度は上がるのに熱は放出される。p–V 線図で同じ点を通るとき、断熱線は等温線より勾配が急（κ 倍）。</p>
+  </div>
+
+  <div class="panel" style="margin-top:16px">
+    <h3>代表的な気体の値（常温付近）</h3>
+    <div class="tblwrap"><table id="gasTbl"></table></div>
+  </div>
+</section>
+
+</main>
+
+<script>
+/* ================= core: constants & helpers ================= */
+const R0 = 8.314, PATM = 101.3, G = 9.81, CW = 4.186;
+const GASES = [
+  {id:'air', name:'空気', M:28.97, k:1.40},
+  {id:'n2',  name:'窒素 N₂', M:28.01, k:1.40},
+  {id:'o2',  name:'酸素 O₂', M:32.00, k:1.40},
+  {id:'h2',  name:'水素 H₂', M:2.016, k:1.41},
+  {id:'he',  name:'ヘリウム He', M:4.003, k:1.667},
+  {id:'ar',  name:'アルゴン Ar', M:39.95, k:1.667},
+  {id:'co2', name:'二酸化炭素 CO₂', M:44.01, k:1.29},
+].map(g=>{const R=R0/g.M; const cv=R/(g.k-1); return {...g,R,cv,cp:cv+R};});
+GASES[0].R=0.287; GASES[0].cv=0.718; GASES[0].cp=1.005; // textbook air values
+const AIR = GASES[0];
+
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+function fmt(x,s=4){
+  if(x===undefined||x===null||!isFinite(x)) return '—';
+  if(x===0) return '0';
+  const a=Math.abs(x);
+  if(a>=1e7||a<1e-3){const [m,e]=x.toExponential(s-1).split('e');return `${Number(m)}×10^${Number(e)}`;}
+  return String(Number(x.toPrecision(s)));
+}
+const v=(x,u='')=>`<span class="v">${fmt(x)}${u?'&nbsp;'+u:''}</span>`;
+const f=s=>`<span class="f">${s}</span>`;
+const sg=x=>(x<0?'− '+fmt(-x):fmt(x));
+
+/* ================= problem bank ================= */
+/* numeric gen() returns {text, ans, unit, steps[], tol?, given?} */
+const BANK = [
+/* ---------- Ch.1 基礎概念 ---------- */
+{id:'gauge',ch:1,title:'ゲージ圧と絶対圧',gen(){
+  const pg=ri(5,90)*10, MPa=Math.random()<.5, pa=PATM, abs=pg+pa;
+  return {text:`ブルドン管圧力計がゲージ圧 ${v(pg,'kPa')} を示している。大気圧を ${v(pa,'kPa')} とするとき、容器内の絶対圧力を <b>${MPa?'MPa':'kPa'}</b> で求めよ。`,
+    ans:MPa?abs/1000:abs, unit:MPa?'MPa':'kPa',
+    steps:[`絶対圧 = ゲージ圧 + 大気圧 ${f('p = p_g + p_atm')}`,`p = ${pg} + ${pa} = ${v(abs,'kPa')}`].concat(MPa?[`1 MPa = 1000 kPa より ${v(abs/1000,'MPa')}`]:[])};}},
+{id:'vacuum',ch:1,title:'真空計の読み',gen(){
+  const pv=ri(10,85), pa=ri(990,1020)/10;
+  return {text:`容器に取り付けた真空計が ${v(pv,'kPa')}（真空度）を示している。大気圧が ${v(pa,'kPa')} のとき、容器内の絶対圧力はいくらか。`,
+    ans:pa-pv, unit:'kPa', steps:[`真空計は大気圧より「どれだけ低いか」を示す ${f('p = p_atm − p_vac')}`,`p = ${pa} − ${pv} = ${v(pa-pv,'kPa')}`]};}},
+{id:'mano',ch:1,title:'液柱計（マノメータ）',gen(){
+  const h=ri(10,76)*10, rho=13.6e3, p=rho*G*h/1000/1000;
+  return {text:`水銀柱の高さの差が ${v(h,'mm')} であった。この圧力差は何 kPa か。水銀の密度 ${v(13.6e3,'kg/m³')}、重力加速度 ${v(G,'m/s²')} とする。`,
+    ans:p, unit:'kPa', steps:[`${f('Δp = ρ g h')}（h は m に直す：${h} mm = ${fmt(h/1000)} m）`,`Δp = 13.6×10³ × ${G} × ${fmt(h/1000)} = ${v(p*1000,'Pa')}`,`= ${v(p,'kPa')}`]};}},
+{id:'tratio',ch:1,title:'絶対温度の比',gen(){
+  const t1=ri(0,40), t2=t1+ri(30,330), r=(t2+273.15)/(t1+273.15);
+  return {text:`気体の温度が ${v(t1,'℃')} から ${v(t2,'℃')} に上がった。絶対温度は何倍になったか。（「${fmt(t2/Math.max(t1,1))} 倍」は誤り。）`,
+    ans:r, unit:'倍', tol:.003, steps:[`絶対温度に直す：T₁ = ${t1} + 273.15 = ${v(t1+273.15,'K')}、T₂ = ${v(t2+273.15,'K')}`,`T₂/T₁ = ${fmt(t2+273.15,5)} / ${fmt(t1+273.15,5)} = ${v(r)}`]};}},
+{id:'specv',ch:1,title:'比体積と密度',gen(){
+  const m=ri(5,80)/10, V=ri(2,60)/10, askRho=Math.random()<.5;
+  return {text:`容積 ${v(V,'m³')} の容器に気体が ${v(m,'kg')} 入っている。この気体の${askRho?'密度 ρ':'比体積 v'}を求めよ。`,
+    ans:askRho?m/V:V/m, unit:askRho?'kg/m³':'m³/kg', steps:[`${f('v = V/m')}、${f('ρ = m/V = 1/v')}`,askRho?`ρ = ${m} / ${V} = ${v(m/V,'kg/m³')}`:`v = ${V} / ${m} = ${v(V/m,'m³/kg')}`]};}},
+{id:'sens',ch:1,title:'顕熱（Q = mcΔT）',gen(){
+  const m=ri(2,30)/2, t1=ri(10,25), t2=ri(40,95), Q=m*CW*(t2-t1);
+  return {text:`${v(m,'kg')} の水を ${v(t1,'℃')} から ${v(t2,'℃')} まで加熱するのに必要な熱量は何 kJ か。水の比熱を ${v(CW,'kJ/(kg·K)')} とする。`,
+    ans:Q, unit:'kJ', steps:[`${f('Q = m c (T₂ − T₁)')}（温度差は ℃ のままでよい）`,`Q = ${m} × ${CW} × (${t2} − ${t1}) = ${v(Q,'kJ')}`]};}},
+{id:'mix',ch:1,title:'熱平衡（混合温度）',gen(){
+  const m1=ri(5,30)/10, c1=0.45, T1=ri(20,50)*10, m2=ri(10,50)/10, T2=ri(10,25);
+  const Te=(m1*c1*T1+m2*CW*T2)/(m1*c1+m2*CW);
+  return {text:`温度 ${v(T1,'℃')}、質量 ${v(m1,'kg')} の鉄塊（比熱 ${v(c1,'kJ/(kg·K)')}）を、${v(T2,'℃')} の水 ${v(m2,'kg')} の中に入れた。外部との熱の出入りがないとき、熱平衡に達したときの温度は何 ℃ か。水の比熱 ${v(CW,'kJ/(kg·K)')}。`,
+    ans:Te, unit:'℃', tol:.005, steps:[`鉄が失う熱 = 水が得る熱 ${f('m₁c₁(T₁ − Tₑ) = m₂c₂(Tₑ − T₂)')}`,`${f('Tₑ = (m₁c₁T₁ + m₂c₂T₂)/(m₁c₁ + m₂c₂)')}`,`Tₑ = (${m1}×${c1}×${T1} + ${m2}×${CW}×${T2}) / (${m1}×${c1} + ${m2}×${CW}) = ${v(Te,'℃')}`]};}},
+{id:'heater',ch:1,title:'仕事率と温度上昇',gen(){
+  const P=ri(5,30)/10, t=ri(3,20), m=ri(5,40)/10, dT=P*t*60/(m*CW);
+  return {text:`出力 ${v(P,'kW')} の電熱器で ${v(m,'kg')} の水を ${v(t,'分')} 間加熱した。発生した熱がすべて水に与えられるとき、水の温度上昇は何 K か。水の比熱 ${v(CW,'kJ/(kg·K)')}。`,
+    ans:dT, unit:'K', steps:[`熱量 = 仕事率 × 時間（kW × s = kJ）：Q = ${P} × ${t}×60 = ${v(P*t*60,'kJ')}`,`${f('ΔT = Q/(m c)')} = ${fmt(P*t*60)} / (${m} × ${CW}) = ${v(dT,'K')}`]};}},
+{id:'force',ch:1,title:'ピストンにはたらく力',gen(){
+  const D=ri(4,30)*10, p=ri(2,60)*10, A=Math.PI*(D/1000)**2/4, F=p*1000*A;
+  return {text:`内径 ${v(D,'mm')} のシリンダ内の気体のゲージ圧が ${v(p,'kPa')} である。ピストンを外向きに押す正味の力は何 N か。`,
+    ans:F, unit:'N', steps:[`外側には大気圧がかかるので、正味の力にはゲージ圧を使う ${f('F = p_g A')}`,`A = π D²/4 = π × ${fmt(D/1000)}² / 4 = ${v(A,'m²')}`,`F = ${p}×10³ Pa × ${fmt(A)} m² = ${v(F,'N')}`]};}},
+
+/* ---------- Ch.2 第一法則 ---------- */
+{id:'qw',ch:2,title:'閉じた系の第一法則',gen(){
+  const Q=ri(2,40)*5, W=ri(1,30)*5, qin=Math.random()<.6, wby=Math.random()<.5;
+  const Qs=qin?Q:-Q, Ws=wby?W:-W, dU=Qs-Ws;
+  return {text:`閉じた系に${qin?`${v(Q,'kJ')} の熱を加えた`:`ついて、系から ${v(Q,'kJ')} の熱が放出された`}。同時に系は${wby?`外部に ${v(W,'kJ')} の仕事をした`:`外部から ${v(W,'kJ')} の仕事をされた`}。内部エネルギーの変化 ΔU を符号つきで求めよ。`,
+    ans:dU, unit:'kJ', abs:.05, steps:[`${f('Q = ΔU + W')}（Q：入る熱が＋、W：系がする仕事が＋）`,`Q = ${sg(Qs)} kJ、W = ${sg(Ws)} kJ`,`ΔU = Q − W = ${sg(Qs)} − (${sg(Ws)}) = ${v(dU,'kJ')}`]};}},
+{id:'constp',ch:2,title:'定圧膨張の仕事と ΔU',gen(){
+  const p=ri(1,10)*100, V1=ri(1,5)/10, V2=V1+ri(1,6)/10, W=p*(V2-V1), Q=Math.round(W*(1.6+Math.random()*2.4));
+  return {text:`シリンダ内の気体が圧力 ${v(p,'kPa')} 一定のもとで体積 ${v(V1,'m³')} から ${v(V2,'m³')} まで膨張し、その間に ${v(Q,'kJ')} の熱を受け取った。内部エネルギーの増加量は何 kJ か。`,
+    ans:Q-W, unit:'kJ', steps:[`定圧の絶対仕事 ${f('W = p(V₂ − V₁)')} = ${p} × (${fmt(V2)} − ${fmt(V1)}) = ${v(W,'kJ')}（kPa·m³ = kJ）`,`${f('ΔU = Q − W')} = ${Q} − ${fmt(W)} = ${v(Q-W,'kJ')}`]};}},
+{id:'paddle',ch:2,title:'撹拌仕事（剛体・断熱容器）',gen(){
+  const P=ri(5,50)*10, t=ri(5,30), m=ri(5,30)/10, cv=AIR.cv, dU=P*t*60/1000, dT=dU/(m*cv);
+  return {text:`断熱された剛体容器に空気 ${v(m,'kg')} が入っている。内部の羽根車を動力 ${v(P,'W')} で ${v(t,'分')} 間回し続けた。空気の温度上昇は何 K か。定積比熱 cv = ${v(cv,'kJ/(kg·K)')}。`,
+    ans:dT, unit:'K', steps:[`断熱 → Q = 0、剛体 → 膨張仕事なし。羽根車の仕事は外から「される」ので W = −P t`,`W = −${P} × ${t}×60 / 1000 = ${v(-dU,'kJ')}`,`${f('ΔU = Q − W')} = ${v(dU,'kJ')}`,`${f('ΔT = ΔU/(m cv)')} = ${fmt(dU)} / (${m} × ${cv}) = ${v(dT,'K')}`]};}},
+{id:'enth',ch:2,title:'エンタルピー',gen(){
+  if(Math.random()<.5){const U=ri(10,90)*10, p=ri(1,20)*100, V=ri(1,30)/10, H=U+p*V;
+    return {text:`ある系の内部エネルギーが ${v(U,'kJ')}、圧力が ${v(p,'kPa')}、体積が ${v(V,'m³')} である。エンタルピー H を求めよ。`,
+      ans:H, unit:'kJ', steps:[`${f('H = U + pV')}`,`H = ${U} + ${p} × ${V} = ${v(H,'kJ')}`]};}
+  const u=ri(200,2600), p=ri(1,50)*100, vv=ri(1,90)/100, h=u+p*vv;
+  return {text:`流体の比内部エネルギー u = ${v(u,'kJ/kg')}、圧力 p = ${v(p,'kPa')}、比体積 v = ${v(vv,'m³/kg')} である。比エンタルピー h を求めよ。`,
+    ans:h, unit:'kJ/kg', steps:[`${f('h = u + pv')}（pv は流動仕事）`,`h = ${u} + ${p} × ${vv} = ${v(h,'kJ/kg')}`]};}},
+{id:'turb',ch:2,title:'タービンの出力（定常流動）',gen(){
+  const m=ri(2,20), h1=ri(300,350)*10, h2=h1-ri(40,100)*10, w1=ri(2,6)*10, w2=ri(8,20)*10;
+  const P=m*((h1-h2)+(w1*w1-w2*w2)/2000);
+  return {text:`蒸気タービンに ${v(m,'kg/s')} の蒸気が流入する。入口の比エンタルピー ${v(h1,'kJ/kg')}、流速 ${v(w1,'m/s')}、出口の比エンタルピー ${v(h2,'kJ/kg')}、流速 ${v(w2,'m/s')} である。熱損失と位置エネルギー変化を無視するとき、タービンの出力は何 kW か。`,
+    ans:P, unit:'kW', steps:[`${f('Ẇt = ṁ[(h₁ − h₂) + (w₁² − w₂²)/2]')}`,`運動エネルギー項：(${w1}² − ${w2}²)/2 = ${fmt((w1*w1-w2*w2)/2)} J/kg = ${v((w1*w1-w2*w2)/2000,'kJ/kg')}`,`Ẇt = ${m} × (${h1-h2} + (${fmt((w1*w1-w2*w2)/2000)})) = ${v(P,'kW')}`]};}},
+{id:'nozzle',ch:2,title:'ノズル出口の流速',gen(){
+  const dh=ri(4,40)*5, w1=ri(1,8)*10, w2=Math.sqrt(w1*w1+2000*dh);
+  return {text:`断熱ノズルに流速 ${v(w1,'m/s')} で流入した気体の比エンタルピーが、出口までに ${v(dh,'kJ/kg')} 減少した。出口の流速は何 m/s か。`,
+    ans:w2, unit:'m/s', steps:[`ノズル：Q = 0、Wt = 0、位置エネルギー変化なし ${f('h₁ + w₁²/2 = h₂ + w₂²/2')}`,`${f('w₂ = √(w₁² + 2(h₁ − h₂))')}（h は J/kg に直す：${dh} kJ/kg = ${dh*1000} J/kg）`,`w₂ = √(${w1}² + 2 × ${dh*1000}) = ${v(w2,'m/s')}`]};}},
+{id:'comp',ch:2,title:'圧縮機の所要動力',gen(){
+  const m=ri(5,50)/10, h1=ri(290,310), h2=h1+ri(10,25)*10, Ql=ri(3,20), P=m*(h2-h1)+Ql;
+  return {text:`空気圧縮機が ${v(m,'kg/s')} の空気を比エンタルピー ${v(h1,'kJ/kg')} から ${v(h2,'kJ/kg')} まで圧縮する。圧縮機から周囲へ ${v(Ql,'kW')} の熱が逃げるとき、必要な動力は何 kW か。運動・位置エネルギー変化は無視する。`,
+    ans:P, unit:'kW', steps:[`${f('Q̇ − Ẇt = ṁ(h₂ − h₁)')}、Q̇ = −${Ql} kW（放熱）`,`Ẇt = Q̇ − ṁ(h₂ − h₁) = −${Ql} − ${m}×${h2-h1} = ${v(-P,'kW')}（負＝外から仕事を受ける）`,`必要な動力 = ${v(P,'kW')}`]};}},
+{id:'hx',ch:2,title:'熱交換器の出口温度',gen(){
+  const mh=ri(5,30)/10, Thi=ri(70,90), Tho=ri(40,60), mc=Math.round(mh*(1.2+Math.random()*2)*10)/10, Tci=ri(10,20);
+  const Tco=Tci+mh*(Thi-Tho)/mc;
+  return {text:`熱交換器で、${v(mh,'kg/s')} の温水が ${v(Thi,'℃')} から ${v(Tho,'℃')} まで冷やされ、その熱で ${v(mc,'kg/s')} の冷水（入口 ${v(Tci,'℃')}）が温められる。外部への熱損失がないとき、冷水の出口温度は何 ℃ か。両流体とも比熱は等しいとする。`,
+    ans:Tco, unit:'℃', tol:.005, steps:[`温水が放出する熱 = 冷水が受け取る熱 ${f('ṁ_h c(T_hi − T_ho) = ṁ_c c(T_co − T_ci)')}`,`T_co = ${Tci} + ${mh}×(${Thi} − ${Tho}) / ${mc} = ${v(Tco,'℃')}`]};}},
+{id:'boiler',ch:2,title:'ボイラの加熱量',gen(){
+  const m=ri(5,60)/10, h1=ri(80,200), h2=ri(2700,3400), Q=m*(h2-h1);
+  return {text:`ボイラに比エンタルピー ${v(h1,'kJ/kg')} の給水が ${v(m,'kg/s')} で流入し、比エンタルピー ${v(h2,'kJ/kg')} の蒸気となって出ていく。ボイラでの加熱量は何 kW か。`,
+    ans:Q, unit:'kW', steps:[`ボイラは仕事をしない（Ẇt = 0）。運動エネルギー変化を無視 ${f('Q̇ = ṁ(h₂ − h₁)')}`,`Q̇ = ${m} × (${h2} − ${h1}) = ${v(Q,'kW')}`]};}},
+
+/* ---------- Ch.3 完全ガス ---------- */
+{id:'rgas',ch:3,title:'ガス定数 R = R₀/M',gen(){
+  const g=pick(GASES.slice(1));
+  return {text:`${g.name}（モル質量 ${v(g.M,'kg/kmol')}）のガス定数 R を kJ/(kg·K) で求めよ。一般ガス定数 R₀ = ${v(R0,'kJ/(kmol·K)')}。`,
+    ans:R0/g.M, unit:'kJ/(kg·K)', tol:.005, steps:[`${f('R = R₀ / M')}`,`R = ${R0} / ${g.M} = ${v(R0/g.M,'kJ/(kg·K)')}`]};}},
+{id:'mass',ch:3,title:'状態方程式で質量を求める',gen(){
+  const p=ri(1,10)*100, V=ri(1,50)/10, t=ri(0,80), T=t+273.15, m=p*V/(AIR.R*T);
+  return {text:`容積 ${v(V,'m³')} のタンクに、圧力（絶対圧）${v(p,'kPa')}、温度 ${v(t,'℃')} の空気が入っている。空気の質量は何 kg か。空気のガス定数 R = ${v(AIR.R,'kJ/(kg·K)')}。`,
+    ans:m, unit:'kg', steps:[`${f('pV = mRT')} より ${f('m = pV/(RT)')}`,`T = ${t} + 273.15 = ${v(T,'K')}`,`m = ${p} × ${V} / (${AIR.R} × ${fmt(T,5)}) = ${v(m,'kg')}`]};}},
+{id:'twostate',ch:3,title:'2 状態の関係（ボイル・シャルル）',gen(){
+  if(Math.random()<.5){const p1=ri(2,8)*100, t1=ri(10,30), t2=ri(6,25)*10, T1=t1+273.15, T2=t2+273.15, p2=p1*T2/T1;
+    return {text:`密閉された剛体容器内の気体（絶対圧 ${v(p1,'kPa')}、${v(t1,'℃')}）を ${v(t2,'℃')} まで加熱した。容器内の圧力は何 kPa になるか。`,
+      ans:p2, unit:'kPa', steps:[`V = 一定なので ${f('p₁/T₁ = p₂/T₂')}（温度は K）`,`p₂ = ${p1} × ${fmt(T2,5)} / ${fmt(T1,5)} = ${v(p2,'kPa')}`]};}
+  const p1=ri(1,3)*100, V1=ri(2,10)/10, T1=ri(29,32)*10, p2=ri(5,20)*100, T2=ri(40,70)*10, V2=V1*(p1/p2)*(T2/T1);
+  return {text:`圧力 ${v(p1,'kPa')}、体積 ${v(V1,'m³')}、温度 ${v(T1,'K')} の気体を、圧力 ${v(p2,'kPa')}、温度 ${v(T2,'K')} の状態にした。体積は何 m³ になるか。`,
+    ans:V2, unit:'m³', steps:[`${f('p₁V₁/T₁ = p₂V₂/T₂')}`,`V₂ = V₁ × (p₁/p₂) × (T₂/T₁) = ${V1} × (${p1}/${p2}) × (${T2}/${T1}) = ${v(V2,'m³')}`]};}},
+{id:'kappa',ch:3,title:'比熱・比熱比（マイヤーの関係）',gen(){
+  const g=pick(GASES.slice(1));
+  if(Math.random()<.5){const cp=Number(g.cp.toFixed(3)), R=Number(g.R.toFixed(4)), cv=cp-R;
+    return {text:`${g.name}の定圧比熱 cp = ${v(cp,'kJ/(kg·K)')}、ガス定数 R = ${v(R,'kJ/(kg·K)')} である。比熱比 κ を求めよ。`,
+      ans:cp/cv, unit:'', steps:[`マイヤーの関係 ${f('cv = cp − R')} = ${cp} − ${R} = ${v(cv,'kJ/(kg·K)')}`,`${f('κ = cp/cv')} = ${cp} / ${fmt(cv)} = ${v(cp/cv)}`]};}
+  const R=Number(g.R.toFixed(4)), k=g.k, askCp=Math.random()<.5, cv=R/(k-1), cp=k*R/(k-1);
+  return {text:`${g.name}のガス定数 R = ${v(R,'kJ/(kg·K)')}、比熱比 κ = ${v(k)} である。${askCp?'定圧比熱 cp':'定積比熱 cv'} を求めよ。`,
+    ans:askCp?cp:cv, unit:'kJ/(kg·K)', steps:[`${f('cp − cv = R')} と ${f('κ = cp/cv')} を連立`,askCp?`${f('cp = κR/(κ − 1)')} = ${k} × ${R} / ${fmt(k-1)} = ${v(cp,'kJ/(kg·K)')}`:`${f('cv = R/(κ − 1)')} = ${R} / ${fmt(k-1)} = ${v(cv,'kJ/(kg·K)')}`]};}},
+{id:'isov',ch:3,title:'等積変化',gen(){
+  const m=ri(5,30)/10, p1=ri(1,5)*100, T1=ri(28,32)*10, Q=ri(5,40)*10, T2=T1+Q/(m*AIR.cv), p2=p1*T2/T1;
+  return {text:`剛体容器に空気 ${v(m,'kg')}（${v(p1,'kPa')}、${v(T1,'K')}）が入っている。これに ${v(Q,'kJ')} の熱を加えたとき、容器内の圧力は何 kPa になるか。空気の cv = ${v(AIR.cv,'kJ/(kg·K)')}。`,
+    ans:p2, unit:'kPa', steps:[`等積変化：W = 0 なので ${f('Q = ΔU = m cv (T₂ − T₁)')}`,`T₂ = ${T1} + ${Q} / (${m} × ${AIR.cv}) = ${v(T2,'K')}`,`${f('p₂ = p₁ T₂/T₁')} = ${p1} × ${fmt(T2,5)} / ${T1} = ${v(p2,'kPa')}`]};}},
+{id:'isop',ch:3,title:'等圧変化',gen(){
+  const m=ri(2,30)/10, p=ri(1,8)*100, T1=ri(28,32)*10, T2=T1+ri(5,40)*10, askW=Math.random()<.5;
+  const W=m*AIR.R*(T2-T1), Q=m*AIR.cp*(T2-T1);
+  return {text:`空気 ${v(m,'kg')} を圧力 ${v(p,'kPa')} 一定のもとで ${v(T1,'K')} から ${v(T2,'K')} まで加熱した。${askW?'空気が外部にした仕事':'加えた熱量'}は何 kJ か。空気の R = ${v(AIR.R)}、cp = ${v(AIR.cp,'kJ/(kg·K)')}。`,
+    ans:askW?W:Q, unit:'kJ', steps:askW?[`${f('W = p(V₂ − V₁) = mR(T₂ − T₁)')}`,`W = ${m} × ${AIR.R} × (${T2} − ${T1}) = ${v(W,'kJ')}`]:[`等圧変化では ${f('Q = ΔH = m cp (T₂ − T₁)')}`,`Q = ${m} × ${AIR.cp} × (${T2} − ${T1}) = ${v(Q,'kJ')}`]};}},
+{id:'isoT',ch:3,title:'等温変化',gen(){
+  const m=ri(2,30)/10, T=ri(29,60)*10;
+  if(Math.random()<.5){const r=ri(2,6), W=m*AIR.R*T*Math.log(r);
+    return {text:`空気 ${v(m,'kg')} が温度 ${v(T,'K')} 一定のもとで体積が ${v(r,'倍')} に膨張した。加えた熱量は何 kJ か。空気の R = ${v(AIR.R,'kJ/(kg·K)')}。`,
+      ans:W, unit:'kJ', steps:[`等温では ΔU = 0 なので ${f('Q = W = mRT ln(V₂/V₁)')}`,`Q = ${m} × ${AIR.R} × ${T} × ln ${r} = ${v(W,'kJ')}`]};}
+  const p1=100, p2=ri(3,10)*100, W=m*AIR.R*T*Math.log(p1/p2);
+  return {text:`空気 ${v(m,'kg')} を温度 ${v(T,'K')} 一定のもとで ${v(p1,'kPa')} から ${v(p2,'kPa')} まで圧縮した。空気から放出される熱量は何 kJ か（正の値で答えよ）。R = ${v(AIR.R,'kJ/(kg·K)')}。`,
+    ans:-W, unit:'kJ', steps:[`${f('Q = W = mRT ln(p₁/p₂)')}`,`Q = ${m} × ${AIR.R} × ${T} × ln(${p1}/${p2}) = ${v(W,'kJ')}（負＝放熱）`,`放出熱量 = ${v(-W,'kJ')}`]};}},
+{id:'adT',ch:3,title:'断熱圧縮の温度・圧力',gen(){
+  const T1=ri(28,32)*10, p1=100, e=ri(6,20), k=1.4, T2=T1*e**(k-1), p2=p1*e**k, askT=Math.random()<.5;
+  return {text:`温度 ${v(T1,'K')}、圧力 ${v(p1,'kPa')} の空気を、圧縮比 V₁/V₂ = ${v(e)} まで可逆断熱圧縮した。圧縮後の${askT?'温度は何 K':'圧力は何 MPa'}か。κ = 1.4。`,
+    ans:askT?T2:p2/1000, unit:askT?'K':'MPa', tol:askT?.005:.01, steps:askT?[`${f('TV^(κ−1) = 一定')} より ${f('T₂ = T₁(V₁/V₂)^(κ−1)')}`,`T₂ = ${T1} × ${e}^0.4 = ${T1} × ${fmt(e**.4)} = ${v(T2,'K')}`]:[`${f('pV^κ = 一定')} より ${f('p₂ = p₁(V₁/V₂)^κ')}`,`p₂ = ${p1} × ${e}^1.4 = ${v(p2,'kPa')} = ${v(p2/1000,'MPa')}`]};}},
+{id:'adW',ch:3,title:'断熱変化の仕事（絶対・工業）',gen(){
+  const m=ri(2,20)/10, T1=ri(50,90)*10, pr=ri(3,10), k=1.4, T2=T1*(1/pr)**((k-1)/k), W=m*AIR.cv*(T1-T2), askWt=Math.random()<.5;
+  return {text:`温度 ${v(T1,'K')} の空気 ${v(m,'kg')} が、圧力が 1/${pr} になるまで可逆断熱膨張した。${askWt?'工業仕事 Wt':'絶対仕事（膨張仕事）W'} は何 kJ か。cv = ${v(AIR.cv,'kJ/(kg·K)')}、κ = 1.4。`,
+    ans:askWt?k*W:W, unit:'kJ', steps:[`${f('T₂ = T₁(p₂/p₁)^((κ−1)/κ)')} = ${T1} × (1/${pr})^(0.4/1.4) = ${v(T2,'K')}`,`断熱なので Q = 0：${f('W = −ΔU = m cv (T₁ − T₂)')} = ${m} × ${AIR.cv} × (${T1} − ${fmt(T2)}) = ${v(W,'kJ')}`].concat(askWt?[`断熱では ${f('Wt = κW')} = 1.4 × ${fmt(W)} = ${v(k*W,'kJ')}`]:[])};}},
+{id:'poly',ch:3,title:'ポリトロープ変化の熱量',gen(){
+  const n=pick([1.15,1.2,1.25,1.3,1.35]), m=ri(5,20)/10, T1=ri(29,31)*10, p1=100, p2=ri(4,10)*100, k=1.4;
+  const T2=T1*(p2/p1)**((n-1)/n), cn=AIR.cv*(n-k)/(n-1), Q=m*cn*(T2-T1);
+  return {text:`空気 ${v(m,'kg')}（${v(p1,'kPa')}、${v(T1,'K')}）をポリトロープ指数 n = ${v(n)} で ${v(p2,'kPa')} まで圧縮した。この間に空気から放出される熱量は何 kJ か（正の値で）。cv = ${v(AIR.cv,'kJ/(kg·K)')}、κ = 1.4。`,
+    ans:-Q, unit:'kJ', steps:[`${f('T₂ = T₁(p₂/p₁)^((n−1)/n)')} = ${T1} × ${p2/p1}^(${fmt(n-1)}/${n}) = ${v(T2,'K')}`,`ポリトロープ比熱 ${f('cn = cv(n − κ)/(n − 1)')} = ${AIR.cv} × (${n} − 1.4)/(${n} − 1) = ${v(cn,'kJ/(kg·K)')}`,`${f('Q = m cn (T₂ − T₁)')} = ${m} × (${fmt(cn)}) × ${fmt(T2-T1)} = ${v(Q,'kJ')}（負＝放熱）`,`放出熱量 = ${v(-Q,'kJ')}`]};}},
+{id:'polyW',ch:3,title:'ポリトロープ変化の仕事',gen(){
+  const n=pick([1.2,1.25,1.3,1.35]), m=ri(5,20)/10, T1=ri(29,31)*10, e=ri(3,10), T2=T1*e**(n-1), W=m*AIR.R*(T1-T2)/(n-1);
+  return {text:`空気 ${v(m,'kg')}（${v(T1,'K')}）を pV<sup>${n}</sup> = 一定 にしたがって体積が 1/${e} になるまで圧縮した。圧縮に要する仕事（空気がされる仕事）は何 kJ か。R = ${v(AIR.R,'kJ/(kg·K)')}。`,
+    ans:-W, unit:'kJ', steps:[`${f('T₂ = T₁(V₁/V₂)^(n−1)')} = ${T1} × ${e}^${fmt(n-1)} = ${v(T2,'K')}`,`${f('W = mR(T₁ − T₂)/(n − 1)')} = ${m} × ${AIR.R} × (${T1} − ${fmt(T2)})/${fmt(n-1)} = ${v(W,'kJ')}`,`負＝外から仕事をされる。圧縮仕事 = ${v(-W,'kJ')}`]};}},
+{id:'nfind',ch:3,title:'2 状態からポリトロープ指数',gen(){
+  const n0=1+ri(10,50)/100, p1=100, e=ri(2,8), p2=Math.round(p1*e**n0), n=Math.log(p2/p1)/Math.log(e);
+  return {text:`気体が 圧力 ${v(p1,'kPa')}・体積 V₁ の状態から、圧力 ${v(p2,'kPa')}・体積 V₁/${e} の状態へポリトロープ変化した。ポリトロープ指数 n を求めよ。`,
+    ans:n, unit:'', tol:.005, steps:[`${f('p₁V₁ⁿ = p₂V₂ⁿ')} → ${f('n = ln(p₂/p₁) / ln(V₁/V₂)')}`,`n = ln(${p2}/${p1}) / ln ${e} = ${fmt(Math.log(p2/p1))} / ${fmt(Math.log(e))} = ${v(n)}`]};}},
+{id:'mixg',ch:3,title:'混合気体（分圧・ガス定数）',gen(){
+  const mN=ri(5,40)/10, mO=ri(2,20)/10, p=ri(1,6)*100, N=GASES[1], O=GASES[2];
+  const nN=mN/N.M, nO=mO/O.M, xO=nO/(nN+nO);
+  if(Math.random()<.5) return {text:`窒素 ${v(mN,'kg')} と酸素 ${v(mO,'kg')} の混合気体の全圧が ${v(p,'kPa')} である。酸素の分圧は何 kPa か。モル質量 N₂ = 28.01、O₂ = 32.00 kg/kmol。`,
+    ans:p*xO, unit:'kPa', steps:[`物質量：N₂ ${fmt(mN)}/28.01 = ${v(nN,'kmol')}、O₂ ${fmt(mO)}/32.00 = ${v(nO,'kmol')}`,`モル分率 x_O₂ = ${fmt(nO)} / ${fmt(nN+nO)} = ${v(xO)}`,`ダルトンの法則 ${f('p_i = x_i p')} = ${fmt(xO)} × ${p} = ${v(p*xO,'kPa')}`]};
+  const Rm=(mN*N.R+mO*O.R)/(mN+mO);
+  return {text:`窒素 ${v(mN,'kg')} と酸素 ${v(mO,'kg')} を混合した気体のガス定数 R を求めよ。R_N₂ = ${v(N.R)}、R_O₂ = ${v(O.R,'kJ/(kg·K)')}。`,
+    ans:Rm, unit:'kJ/(kg·K)', tol:.005, steps:[`混合気体のガス定数は質量分率で重み付け ${f('R = Σ (m_i/m) R_i')}`,`R = (${mN}×${fmt(N.R)} + ${mO}×${fmt(O.R)}) / ${fmt(mN+mO)} = ${v(Rm,'kJ/(kg·K)')}`]};}},
+
+/* ---------- concept (multiple choice) ---------- */
+{id:'mc-state',ch:1,mc:true,title:'状態量と過程量',q:'次のうち状態量<b>でない</b>ものはどれか。',choices:['熱量 Q','内部エネルギー U','エンタルピー H','比体積 v'],explain:'熱と仕事は経路によって値が変わる「過程量」。U, H, v, p, T などは状態だけで決まる状態量。'},
+{id:'mc-intensive',ch:1,mc:true,title:'示強性と示量性',q:'次のうち示強性状態量はどれか。',choices:['温度 T','体積 V','内部エネルギー U','エンタルピー H'],explain:'示強性は系を分割しても値が変わらない量（p, T, v など）。V, U, H は質量に比例する示量性。'},
+{id:'mc-zeroth',ch:1,mc:true,title:'熱力学第0法則',q:'熱力学第0法則の内容として正しいものはどれか。',choices:['A と C、B と C がそれぞれ熱平衡なら、A と B も熱平衡にある','エネルギーは生成も消滅もしない','熱は低温物体から高温物体へ自然には移らない','絶対零度には有限の操作で到達できない'],explain:'第0法則は温度計で温度を測れることの根拠。2番目は第一法則、3番目は第二法則、4番目は第三法則。'},
+{id:'mc-quasi',ch:1,mc:true,title:'準静的過程',q:'準静的過程の説明として最も適切なものはどれか。',choices:['各瞬間の状態を平衡状態とみなせるほどゆっくり進む過程','外部と熱のやりとりがない過程','温度が一定に保たれる過程','体積が一定に保たれる過程'],explain:'準静的過程では途中の状態を状態量で表せるので、p–V 線図に線として描け、W = ∫p dV で仕事を計算できる。'},
+{id:'mc-bar',ch:1,mc:true,title:'圧力の単位',q:'1 bar は何 kPa か。',choices:['100 kPa','101.325 kPa','1000 kPa','10 kPa'],explain:'1 bar = 10⁵ Pa = 100 kPa。標準大気圧 1 atm = 101.325 kPa と区別すること。'},
+{id:'mc-first',ch:2,mc:true,title:'第一法則の式',q:'閉じた系に加えた熱量を Q、系が外部にした仕事を W とするとき、第一法則を正しく表した式はどれか。',choices:['Q = ΔU + W','Q = ΔU − W','W = ΔU + Q','Q = ΔH + W'],explain:'加えた熱は内部エネルギーの増加と外部への仕事に使われる。Q = ΔH + Wt（工業仕事）と混同しないこと。'},
+{id:'mc-flowwork',ch:2,mc:true,title:'エンタルピーの意味',q:'開いた系でエンタルピー h = u + pv を使う理由として、pv が表すものはどれか。',choices:['流体を系に押し込む／押し出すための流動仕事','流体の運動エネルギー','周囲への熱損失','流体の位置エネルギー'],explain:'流入・流出する流体は前後の流体に押されて仕事 pv を運び込む。それを内部エネルギーとまとめたのがエンタルピー。'},
+{id:'mc-stir',ch:2,mc:true,title:'撹拌と内部エネルギー',q:'断熱された剛体容器内の気体を羽根車でかき混ぜた。気体の内部エネルギーはどうなるか。',choices:['増加する','減少する','変化しない','熱が入らないので 0 になる'],explain:'Q = 0 でも、羽根車から仕事をされる（W < 0）ので ΔU = Q − W > 0。'},
+{id:'mc-wt',ch:2,mc:true,title:'工業仕事の定義',q:'工業仕事 Wt₁₂ を表す式はどれか。',choices:['−∫V dp','∫p dV','∫V dp','−∫p dV'],explain:'工業仕事は p–V 線図で曲線と p 軸の間の面積。圧力が下がる（膨張）とき正になるよう符号をつける。'},
+{id:'mc-nozzle',ch:2,mc:true,title:'ノズルのエネルギー変換',q:'断熱ノズル内の定常流れについて正しいものはどれか。',choices:['エンタルピーの減少分が運動エネルギーの増加になる','外部に工業仕事をする','内部エネルギーは変化しない','流速が下がり圧力が上がる'],explain:'ノズルは Q = 0、Wt = 0 で、h₁ − h₂ = (w₂² − w₁²)/2。流速を上げ圧力を下げる装置（逆がディフューザ）。'},
+{id:'mc-pm1',ch:2,mc:true,title:'第一種永久機関',q:'外部からエネルギーを受け取らずに仕事をし続ける機関（第一種永久機関）が実現できない根拠はどれか。',choices:['熱力学第一法則','熱力学第二法則','熱力学第0法則','熱力学第三法則'],explain:'第一法則（エネルギー保存）に反する。熱を全部仕事に変える第二種永久機関は第二法則に反する。'},
+{id:'mc-ufunc',ch:3,mc:true,title:'完全ガスの内部エネルギー',q:'完全ガスの内部エネルギーは何だけの関数か。',choices:['温度','圧力','体積','圧力と体積の積'],explain:'ジュールの自由膨張実験より、完全ガスの U と H は温度だけで決まる。だから dU = m cv dT がどんな変化でも使える。'},
+{id:'mc-mayer',ch:3,mc:true,title:'マイヤーの関係',q:'完全ガスの定圧比熱 cp、定積比熱 cv、ガス定数 R の関係はどれか。',choices:['cp − cv = R','cp + cv = R','cp / cv = R','cv − cp = R'],explain:'定圧加熱では膨張仕事の分だけ余分に熱が要るので cp > cv、その差が R。'},
+{id:'mc-slope',ch:3,mc:true,title:'等温線と断熱線',q:'p–V 線図上で同じ点を通る等温線と断熱線を比べると、どうなっているか。',choices:['断熱線の方が勾配が急','等温線の方が勾配が急','勾配は等しい','両者は交わらない'],explain:'勾配は等温線 −p/V、断熱線 −κp/V。κ > 1 なので断熱線の方が κ 倍急。'},
+{id:'mc-n',ch:3,mc:true,title:'ポリトロープ指数と変化',gen(){
+  const tbl=[['n = 0','等圧変化'],['n = 1','等温変化'],['n = κ','断熱変化'],['n = ∞','等積変化']];
+  const [nn,ans]=pick(tbl);
+  return {q:`ポリトロープ変化 pVⁿ = 一定 で、${nn} はどの変化にあたるか。`,choices:[ans,...tbl.map(t=>t[1]).filter(x=>x!==ans)],
+    explain:'n = 0：p = 一定、n = 1：pV = 一定（等温）、n = κ：断熱、n → ∞：V = 一定。'};}},
+{id:'mc-isoT',ch:3,mc:true,title:'等温膨張のエネルギー',q:'完全ガスが等温膨張するとき正しいものはどれか。',choices:['加えた熱量はすべて外部への仕事になる','内部エネルギーが増える','熱の出入りはない','温度が上がる'],explain:'温度一定 → ΔU = 0 → Q = W。'},
+{id:'mc-wtw',ch:3,mc:true,title:'断熱変化の Wt / W',q:'可逆断熱変化における工業仕事 Wt と絶対仕事 W の比 Wt/W はいくらか。',choices:['κ','1','1/κ','κ − 1'],explain:'ポリトロープ変化では Wt = nW。断熱は n = κ なので Wt = κW。'},
+{id:'mc-cn',ch:3,mc:true,title:'1 < n < κ の圧縮',q:'空気を 1 < n < κ のポリトロープ変化で圧縮した。正しいものはどれか。',choices:['温度は上がるが熱は放出される','温度は下がり熱を吸収する','温度は一定で熱を放出する','熱の出入りはない'],explain:'cn = cv(n − κ)/(n − 1) < 0。T₂ > T₁ でも Q = m cn ΔT < 0（放熱）。圧縮仕事の一部が熱として逃げる。'},
+{id:'mc-mono',ch:3,mc:true,title:'単原子気体の比熱比',q:'ヘリウムやアルゴンなど単原子分子の完全ガスの比熱比 κ はおよそいくらか。',choices:['5/3 ≒ 1.67','7/5 = 1.40','4/3 ≒ 1.33','1.00'],explain:'単原子 cv = (3/2)R、cp = (5/2)R → κ = 5/3。二原子分子（空気・N₂・O₂）は約 1.4。'},
+{id:'mc-free',ch:3,mc:true,title:'断熱自由膨張',q:'断熱容器内の完全ガスを真空中へ自由膨張させた。温度はどうなるか。',choices:['変わらない','下がる','上がる','0 K になる'],explain:'Q = 0、外部に仕事もしない（W = 0）→ ΔU = 0。完全ガスの U は温度のみの関数なので温度は一定。'},
+{id:'mc-runit',ch:3,mc:true,title:'ガス定数と一般ガス定数',q:'一般ガス定数 R₀、モル質量 M、ガス定数 R の関係はどれか。',choices:['R = R₀ / M','R = R₀ M','R = R₀ + M','R = M / R₀'],explain:'R₀ = 8.314 kJ/(kmol·K) を 1 kmol の質量 M [kg/kmol] で割ると 1 kg あたりの R。空気 8.314/28.97 ≒ 0.287。'},
+];
+
+/* instantiate a problem */
+function make(p){
+  if(p.mc){
+    const d=p.gen?p.gen():{q:p.q,choices:p.choices,explain:p.explain};
+    const correct=d.choices[0];
+    return {type:'mc',def:p,q:d.q,choices:shuffle(d.choices),correct,explain:d.explain};
+  }
+  return {type:'num',def:p,...p.gen()};
+}
+function parseNum(s){
+  if(!s) return NaN;
+  s=String(s).replace(/[０-９．－]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[−–ー]/g,'-').replace(/[,，\s]/g,'');
+  s=s.replace(/[x×]10\^?/i,'e');
+  return Number(s);
+}
+function judge(inst,val){
+  if(inst.type==='mc') return val===inst.correct;
+  const x=parseNum(val); if(!isFinite(x)) return null;
+  const tol=inst.tol??.01, abs=inst.abs??1e-9;
+  return Math.abs(x-inst.ans)<=tol*Math.abs(inst.ans)+abs;
+}
+</script>
+
+<script>
+/* ================= UI: routing ================= */
+const VIEWS=['practice','exam','sim','summary'];
+function route(){
+  const h=location.hash.slice(1); const view=VIEWS.includes(h)?h:'practice';
+  document.querySelectorAll('[data-v]').forEach(s=>s.hidden=s.dataset.v!==view);
+  document.querySelectorAll('nav.tabs a').forEach(a=>{if(a.dataset.view===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+  if(view==='sim') requestAnimationFrame(()=>{drawProc();});
+}
+window.addEventListener('hashchange',route);
+
+const CHN={1:'基礎概念',2:'第一法則',3:'完全ガス'};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let stats=store.get('thermo-stats',{});
+
+/* ================= practice ================= */
+let curTopic=null, cur=null;
+function activeCh(id){return [...document.querySelectorAll(`#${id} input:checked`)].map(i=>+i.value);}
+function renderTopics(){
+  const box=document.getElementById('topicList'); const chs=activeCh('chFilter');
+  let html=`<button data-t="__rand" class="${curTopic===null?'on':''}"><span>ランダム出題</span></button>`;
+  for(const c of [1,2,3]){ if(!chs.includes(c)) continue;
+    const items=BANK.filter(p=>p.ch===c);
+    html+=`<div class="grp"><h4>${c}. ${CHN[c]}</h4><div class="list">`+items.map(p=>{const s=stats[p.id];
+      return `<button data-t="${p.id}" class="${curTopic===p.id?'on':''}"><span>${p.mc?'◇ ':''}${p.title}</span><span class="cnt">${s?`${s.ok}/${s.n}`:''}</span></button>`}).join('')+`</div></div>`;
+  }
+  box.innerHTML=html;
+}
+document.getElementById('topicList').addEventListener('click',e=>{const b=e.target.closest('button[data-t]'); if(!b) return;
+  curTopic=b.dataset.t==='__rand'?null:b.dataset.t; next(); renderTopics();});
+document.getElementById('chFilter').addEventListener('change',()=>{curTopic=null;renderTopics();next();});
+
+function next(same){
+  let def;
+  if(same&&cur) def=cur.def;
+  else if(curTopic) def=BANK.find(p=>p.id===curTopic);
+  else {const chs=activeCh('chFilter'); const pool=BANK.filter(p=>chs.includes(p.ch)); if(!pool.length){document.getElementById('qArea').innerHTML='<div class="qcard">分野を1つ以上選んでください。</div>';return;}
+    let d; do{d=pick(pool);}while(pool.length>1&&cur&&d===cur.def); def=d;}
+  cur=make(def); renderQ();
+}
+function qBody(inst,prefix){
+  if(inst.type==='mc') return `<p class="qtext">${inst.q}</p><div class="choices">`+inst.choices.map((c,i)=>`<label><input type="radio" name="${prefix}" value="${i}"><span>${c}</span></label>`).join('')+`</div>`;
+  return `<p class="qtext">${inst.text}</p><div class="ansrow"><input type="text" inputmode="decimal" id="${prefix}" placeholder="数値を入力" autocomplete="off"><span class="unit">${inst.unit||''}</span></div>`;
+}
+function solHTML(inst){
+  if(inst.type==='mc') return `<div class="sol"><b>正解：</b>${inst.correct}<p style="margin:6px 0 0">${inst.explain}</p></div>`;
+  return `<div class="sol"><div class="eyebrow">解き方</div><ol>${inst.steps.map(s=>`<li>${s}</li>`).join('')}</ol><div class="final">答え：${v(inst.ans,inst.unit)}</div></div>`;
+}
+function renderQ(){
+  const a=document.getElementById('qArea'); const d=cur.def;
+  a.innerHTML=`<div class="qcard"><div class="qhead"><span class="chip c${d.ch}">${d.ch} ${CHN[d.ch]}</span><span class="t">${d.title}</span></div>
+    ${qBody(cur,'pAns')}<div id="pVer"></div><div id="pSol"></div>
+    <div class="actions"><button class="btn" id="pCheck">答え合わせ</button><button class="btn ghost" id="pShow">解き方を見る</button>
+    ${d.mc&&!d.gen?'':'<button class="btn ghost" id="pSame">数値を変える</button>'}<button class="btn ghost" id="pNext">次の問題 →</button></div></div>`;
+  const inp=document.getElementById('pAns'); if(inp) inp.addEventListener('keydown',e=>{if(e.key==='Enter')check();});
+  document.getElementById('pCheck').onclick=check;
+  document.getElementById('pShow').onclick=()=>{document.getElementById('pSol').innerHTML=solHTML(cur);};
+  const s=document.getElementById('pSame'); if(s) s.onclick=()=>next(true);
+  document.getElementById('pNext').onclick=()=>next();
+  cur.done=false;
+}
+function readAns(inst,prefix,root=document){
+  if(inst.type==='mc'){const r=root.querySelector(`input[name="${prefix}"]:checked`); return r?inst.choices[+r.value]:null;}
+  return root.querySelector('#'+prefix).value;
+}
+function markMC(inst,prefix,root=document){
+  root.querySelectorAll(`input[name="${prefix}"]`).forEach(r=>{const lab=r.closest('label'); const c=inst.choices[+r.value];
+    lab.classList.toggle('right',c===inst.correct); lab.classList.toggle('wrong',r.checked&&c!==inst.correct);});
+}
+function check(){
+  const val=readAns(cur,'pAns'); const ok=judge(cur,val); const ver=document.getElementById('pVer');
+  if(ok===null||val===null){ver.innerHTML=`<div class="verdict ng">${cur.type==='mc'?'選択肢を選んでください':'数値として読めません（例：123.4, -5, 1.2e3）'}</div>`;return;}
+  if(cur.type==='mc') markMC(cur,'pAns');
+  ver.innerHTML=ok?`<div class="verdict ok">正解！</div>`:`<div class="verdict ng">不正解${cur.type==='num'?`（正解は ${fmt(cur.ans)} ${cur.unit}）`:''}</div>`;
+  document.getElementById('pSol').innerHTML=solHTML(cur);
+  if(!cur.done){cur.done=true; const s=stats[cur.def.id]||{n:0,ok:0}; s.n++; if(ok) s.ok++; stats[cur.def.id]=s; store.set('thermo-stats',stats); renderTopics(); renderScore();}
+}
+function renderScore(){
+  const by={1:[0,0],2:[0,0],3:[0,0]};
+  for(const p of BANK){const s=stats[p.id]; if(s){by[p.ch][0]+=s.ok; by[p.ch][1]+=s.n;}}
+  const tot=[0,1].map(i=>by[1][i]+by[2][i]+by[3][i]);
+  document.getElementById('scoreBox').innerHTML=`<span>これまでの成績（このブラウザ）</span>`+[1,2,3].map(c=>`<span>${CHN[c]} <b>${by[c][0]}/${by[c][1]}</b></span>`).join('')+`<span>合計 <b>${tot[0]}/${tot[1]}</b></span>`+(tot[1]?` <button class="btn ghost" style="padding:2px 10px;font-size:.8rem" id="rstStats">リセット</button>`:'');
+  const r=document.getElementById('rstStats'); if(r) r.onclick=()=>{stats={};store.set('thermo-stats',stats);renderTopics();renderScore();};
+}
+
+/* ================= exam ================= */
+let exam=[], exStart=0, exTimer=null;
+function newExam(){
+  const chs=activeCh('exFilter'); if(!chs.length) return;
+  const num=shuffle(BANK.filter(p=>!p.mc&&chs.includes(p.ch))).slice(0,7);
+  const mc=shuffle(BANK.filter(p=>p.mc&&chs.includes(p.ch))).slice(0,3);
+  exam=shuffle([...num,...mc]).map(make);
+  document.getElementById('exList').innerHTML=exam.map((q,i)=>`<div class="examq" id="exq${i}"><div class="qhead"><span class="num">Q${i+1}</span><span class="chip c${q.def.ch}">${CHN[q.def.ch]}</span><span class="t">${q.def.title}</span></div>${qBody(q,'ex'+i)}<div class="exv"></div></div>`).join('');
+  document.getElementById('exResult').innerHTML='';
+  document.getElementById('exGrade').disabled=false;
+  exStart=Date.now(); clearInterval(exTimer); exTimer=setInterval(tick,1000); tick();
+}
+function tick(){const s=Math.floor((Date.now()-exStart)/1000); document.getElementById('exTimer').textContent=`経過 ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;}
+function gradeExam(){
+  let ok=0;
+  exam.forEach((q,i)=>{const root=document.getElementById('exq'+i); const val=readAns(q,'ex'+i,root); const r=judge(q,val)===true; if(r) ok++;
+    if(q.type==='mc') markMC(q,'ex'+i,root);
+    root.querySelector('.exv').innerHTML=`<div class="verdict ${r?'ok':'ng'}">${r?'正解':'不正解'}${!r&&q.type==='num'?`（正解 ${fmt(q.ans)} ${q.unit}）`:''}</div>`+solHTML(q);
+    const s=stats[q.def.id]||{n:0,ok:0}; s.n++; if(r) s.ok++; stats[q.def.id]=s;});
+  store.set('thermo-stats',stats); clearInterval(exTimer); renderTopics(); renderScore();
+  document.getElementById('exGrade').disabled=true;
+  const msg=ok>=9?'よくできています。':ok>=7?'合格ライン。間違えた分野を問題演習で復習しよう。':ok>=5?'もう一歩。要点まとめを見直してから再挑戦。':'要点まとめ → 問題演習の順に固めていこう。';
+  document.getElementById('exResult').innerHTML=`<div class="panel"><div class="eyebrow">結果</div><div class="examres">${ok} / ${exam.length}</div><p style="margin:4px 0 0">${msg}（${document.getElementById('exTimer').textContent}）</p></div>`;
+  document.getElementById('exResult').scrollIntoView({behavior:'smooth',block:'center'});
+}
+document.getElementById('exNew').onclick=newExam;
+document.getElementById('exGrade').onclick=gradeExam;
+
+/* ================= summary gas table ================= */
+document.getElementById('gasTbl').innerHTML=`<thead><tr><th>気体</th><th>M [kg/kmol]</th><th>R [kJ/(kg·K)]</th><th>cp</th><th>cv</th><th>κ</th></tr></thead><tbody>`+
+  GASES.map(g=>`<tr><td>${g.name}</td><td class="num">${g.M}</td><td class="num">${fmt(g.R,4)}</td><td class="num">${fmt(g.cp,4)}</td><td class="num">${fmt(g.cv,4)}</td><td class="num">${g.k}</td></tr>`).join('')+`</tbody>`;
+</script>
+
+<script>
+/* ================= simulators ================= */
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const $=id=>document.getElementById(id);
+document.querySelectorAll('#sGas,#fGas').forEach(s=>s.innerHTML=GASES.map(g=>`<option value="${g.id}">${g.name}</option>`).join(''));
+$('simTabs').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return;
+  document.querySelectorAll('#simTabs button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('[data-sim]').forEach(d=>d.hidden=d.dataset.sim!==b.dataset.s);
+  if(b.dataset.s==='proc') drawProc(); if(b.dataset.s==='flow') calcFlow(); if(b.dataset.s==='conv') calcConv();});
+
+/* ---- process sim ---- */
+let P=null, anim={t:1,run:false};
+function procState(){
+  const g=GASES.find(x=>x.id===$('sGas').value), proc=$('sProc').value;
+  const m=Math.max(+$('sM').value||1,1e-3), p1=Math.max(+$('sP1').value||100,1e-3), T1=Math.max(+$('sT1').value||300,1e-3);
+  let n={v:Infinity,p:0,T:1,s:g.k,n:+$('sN').value}[proc];
+  const r=Math.exp(+$('sR').value);
+  const V1=m*g.R*T1/p1; const cv=g.R/(g.k-1), cp=cv+g.R;
+  let V2,p2;
+  if(n===Infinity){V2=V1;p2=p1*r;} else {V2=V1*r;p2=p1*Math.pow(r,-n);}
+  const T2=p2*V2/(m*g.R);
+  let W,Wt;
+  if(n===Infinity){W=0;Wt=-V1*(p2-p1);}
+  else if(Math.abs(n-1)<1e-9){W=p1*V1*Math.log(V2/V1);Wt=W;}
+  else {W=(p1*V1-p2*V2)/(n-1);Wt=n*W;}
+  const dU=m*cv*(T2-T1), dH=m*cp*(T2-T1); let Q=dU+W; if(proc==='s'||(proc==='n'&&Math.abs(n-g.k)<1e-9)) Q=0;
+  const cn=n===Infinity?cv:(Math.abs(n-1)<1e-9?Infinity:cv*(n-g.k)/(n-1));
+  return {g,proc,m,p1,T1,V1,V2,p2,T2,n,r,W,Wt,dU,dH,Q,cn};
+}
+function pAt(S,V){ if(S.n===Infinity) return null; return S.p1*Math.pow(S.V1/V,S.n); }
+function niceTicks(lo,hi,cnt=5){const span=hi-lo; const st=Math.pow(10,Math.floor(Math.log10(span/cnt))); const m=[1,2,2.5,5,10].find(k=>span/(st*k)<=cnt)||10; const step=st*m;
+  const out=[]; for(let x=Math.ceil(lo/step)*step;x<=hi+1e-12;x+=step) out.push(+x.toPrecision(10)); return out;}
+function setupCanvas(c){const dpr=window.devicePixelRatio||1; const w=c.clientWidth, h=+c.getAttribute('height'); c.width=w*dpr; c.height=h*dpr; c.style.height=h+'px'; const x=c.getContext('2d'); x.setTransform(dpr,0,0,dpr,0,0); return [x,w,h];}
+function drawProc(){
+  if($('v-sim').hidden||document.querySelector('[data-sim="proc"]').hidden) return;
+  const S=P=procState();
+  const proc=S.proc;
+  $('nWrap').hidden=proc!=='n';
+  $('nVal').textContent=(+$('sN').value).toFixed(2);
+  $('rLab').textContent=proc==='v'?'圧力比 p₂/p₁':'体積比 V₂/V₁';
+  $('rVal').textContent=fmt(S.r,3)+(S.r<1?(proc==='v'?'（冷却）':'（圧縮）'):(proc==='v'?'（加熱）':'（膨張）'));
+  $('t1c').textContent=fmt(S.T1-273.15,4);
+  const notes={v:'剛体容器の加熱・冷却。仕事 W = 0 なので Q はすべて ΔU になる。',p:'ピストンに一定の重りが載った状態。Q = ΔH、W = mRΔT。工業仕事は 0。',T:'温度一定なので ΔU = 0、加えた熱はすべて仕事になる（Q = W）。',s:'熱の出入りなし（Q = 0）。膨張すると内部エネルギーを使って仕事をするので温度が下がる。',n:'n を動かすと 0（等圧）→1（等温）→κ（断熱）→∞（等積）と曲線が連続的に変わる。1 < n < κ では圧縮しても熱を放出する。'};
+  $('sNote').textContent=notes[proc];
+
+  // ---- p-V canvas
+  const c=$('pv'); const [x,w,h]=setupCanvas(c);
+  const ink=css('--ink'),mut=css('--muted'),line=css('--line'),acc=css('--accent'),cq=css('--q'),cw=css('--w'),font=css('--f-mono');
+  const Vlo=Math.min(S.V1,S.V2), Vhi=Math.max(S.V1,S.V2), Vspan=Math.max(Vhi-Vlo,S.V1*.3);
+  const vmin=0, vmax=Vhi+Vspan*.25;
+  const pmaxD=Math.max(S.p1,S.p2)*1.18;
+  const L=58,Rr=14,T=14,B=40; const W_=w-L-Rr, H_=h-T-B;
+  const X=V=>L+(V-vmin)/(vmax-vmin)*W_, Y=p=>T+H_-(p/pmaxD)*H_;
+  x.font=`11px ${font}`; x.lineWidth=1;
+  // grid & ticks
+  x.strokeStyle=line; x.fillStyle=mut; x.textAlign='center';
+  const vt=niceTicks(vmin,vmax,6), pt=niceTicks(0,pmaxD,5);
+  vt.forEach(V=>{x.beginPath();x.moveTo(X(V),T);x.lineTo(X(V),T+H_);x.stroke();x.fillText(fmt(V,3),X(V),T+H_+14);});
+  x.textAlign='right'; pt.forEach(p=>{x.beginPath();x.moveTo(L,Y(p));x.lineTo(L+W_,Y(p));x.stroke();x.fillText(fmt(p,3),L-6,Y(p)+4);});
+  x.textAlign='center'; x.fillStyle=ink; x.fillText('V [m³]',L+W_/2,h-6);
+  x.save(); x.translate(13,T+H_/2); x.rotate(-Math.PI/2); x.fillText('p [kPa]',0,0); x.restore();
+  x.strokeStyle=ink; x.beginPath(); x.moveTo(L,T); x.lineTo(L,T+H_); x.lineTo(L+W_,T+H_); x.stroke();
+  x.save(); x.beginPath(); x.rect(L,T,W_,H_); x.clip();
+  // reference curves
+  const ref=(nn,col)=>{x.strokeStyle=col; x.globalAlpha=.5; x.setLineDash([5,4]); x.beginPath(); let first=true;
+    for(let i=0;i<=160;i++){const V=vmin+(vmax-vmin)*(i/160)+1e-9; const p=S.p1*Math.pow(S.V1/V,nn); if(p>pmaxD*3) continue; first?x.moveTo(X(V),Y(p)):x.lineTo(X(V),Y(p)); first=false;} x.stroke(); x.setLineDash([]); x.globalAlpha=1;};
+  ref(1,mut); ref(S.g.k,cq);
+  // path samples
+  const N=120, pts=[];
+  for(let i=0;i<=N;i++){const s=i/N; if(S.n===Infinity){pts.push([S.V1,S.p1+(S.p2-S.p1)*s]);} else {const V=S.V1*Math.pow(S.r,s); pts.push([V,pAt(S,V)]);}}
+  const prog=Math.max(0,Math.min(1,anim.t)); const k=Math.round(prog*N);
+  // area
+  const showWt=$('sWt').checked;
+  if(k>0){
+    x.beginPath();
+    if(!showWt){ if(S.n!==Infinity){x.moveTo(X(pts[0][0]),Y(0)); for(let i=0;i<=k;i++) x.lineTo(X(pts[i][0]),Y(pts[i][1])); x.lineTo(X(pts[k][0]),Y(0)); x.closePath();
+        x.fillStyle=cw; x.globalAlpha=.22; x.fill(); x.globalAlpha=1;} }
+    else { if(S.n!==0){x.moveTo(X(0),Y(pts[0][1])); for(let i=0;i<=k;i++) x.lineTo(X(pts[i][0]),Y(pts[i][1])); x.lineTo(X(0),Y(pts[k][1])); x.closePath();
+        x.fillStyle=css('--h'); x.globalAlpha=.22; x.fill(); x.globalAlpha=1;} }
+  }
+  // full path faint, progressed path strong
+  x.strokeStyle=acc; x.globalAlpha=.3; x.lineWidth=2; x.beginPath(); pts.forEach((q,i)=>i?x.lineTo(X(q[0]),Y(q[1])):x.moveTo(X(q[0]),Y(q[1]))); x.stroke();
+  x.globalAlpha=1; x.lineWidth=3; x.beginPath(); for(let i=0;i<=k;i++){const q=pts[i]; i?x.lineTo(X(q[0]),Y(q[1])):x.moveTo(X(q[0]),Y(q[1]));} x.stroke();
+  // arrow at mid
+  const mi=Math.floor(N*.55); if(k>mi){const a=pts[mi-2],b=pts[mi+2]; const ang=Math.atan2(Y(b[1])-Y(a[1]),X(b[0])-X(a[0])); x.fillStyle=acc; x.save(); x.translate(X(pts[mi][0]),Y(pts[mi][1])); x.rotate(ang); x.beginPath(); x.moveTo(8,0); x.lineTo(-6,-6); x.lineTo(-6,6); x.closePath(); x.fill(); x.restore();}
+  x.restore();
+  // points
+  const dot=(V,p,lab,col)=>{x.fillStyle=col; x.beginPath(); x.arc(X(V),Y(p),5,0,7); x.fill(); x.fillStyle=ink; x.font=`700 12px ${font}`; x.textAlign='left'; x.fillText(lab,X(V)+8,Y(p)-8);};
+  dot(S.V1,S.p1,'1',ink); dot(S.V2,S.p2,'2',ink);
+  const cpnt=pts[k]; x.fillStyle=acc; x.beginPath(); x.arc(X(cpnt[0]),Y(cpnt[1]),6,0,7); x.fill();
+  x.font=`11px ${font}`; x.fillStyle=showWt?css('--h'):cw; x.textAlign='right';
+  x.fillText(showWt?'塗り = 工業仕事 Wt（p 軸との面積）':'塗り = 絶対仕事 W（V 軸との面積）',L+W_-4,T+14);
+
+  // ---- cylinder canvas
+  drawCyl(S,cpnt,prog);
+  // ---- numbers
+  const uni='kJ';
+  $('sBal').innerHTML=`Q = ΔU + W　→　<span style="color:var(--q)">${fmt(S.Q)}</span> = <span style="color:var(--u)">${fmt(S.dU)}</span> + (<span style="color:var(--w)">${fmt(S.W)}</span>) ${uni}`;
+  const mx=Math.max(Math.abs(S.Q),Math.abs(S.dU),Math.abs(S.W),Math.abs(S.Wt),Math.abs(S.dH),1e-9);
+  const bar=(lab,val,col)=>{const pct=Math.abs(val)/mx*50; return `<div class="bar"><span>${lab}</span><div class="track"><div class="fill" style="background:${col};left:${val<0?50-pct:50}%;width:${pct}%"></div></div><span class="num">${fmt(val)} kJ</span></div>`;};
+  $('sBars').innerHTML=bar('熱量 Q',S.Q,'var(--q)')+bar('内部ｴﾈ ΔU',S.dU,'var(--u)')+bar('絶対仕事 W',S.W,'var(--w)')+bar('ｴﾝﾀﾙﾋﾟｰ ΔH',S.dH,'var(--h)')+bar('工業仕事 Wt',S.Wt,'var(--h)');
+  $('sKV').innerHTML=[
+    ['q','熱量 Q',S.Q,'kJ',S.Q>0?'吸熱':S.Q<0?'放熱':''],
+    ['w','絶対仕事 W',S.W,'kJ',S.W>0?'外部へ仕事':S.W<0?'仕事をされる':''],
+    ['u','ΔU = m cv ΔT',S.dU,'kJ',''],
+    ['h','工業仕事 Wt',S.Wt,'kJ',''],
+    ['','ポリトロープ比熱 cn',S.cn,'kJ/(kg·K)',S.cn<0?'負（1<n<κ）':''],
+    ['','比熱比 κ',S.g.k,'',`R = ${fmt(S.g.R,4)}`]
+  ].map(([c,k,val,u,t])=>`<div class="${c}"><div class="k">${k}</div><div class="vv">${isFinite(val)?fmt(val):'∞（等温）'} ${isFinite(val)?u:''}</div><div class="k" style="font-weight:400">${t}</div></div>`).join('');
+  $('sTbl').innerHTML=`<thead><tr><th></th><th>p [kPa]</th><th>V [m³]</th><th>T [K]</th><th>t [℃]</th></tr></thead><tbody>
+    <tr><td>状態 1</td><td class="num">${fmt(S.p1)}</td><td class="num">${fmt(S.V1)}</td><td class="num">${fmt(S.T1)}</td><td class="num">${fmt(S.T1-273.15)}</td></tr>
+    <tr><td>状態 2</td><td class="num">${fmt(S.p2)}</td><td class="num">${fmt(S.V2)}</td><td class="num">${fmt(S.T2)}</td><td class="num">${fmt(S.T2-273.15)}</td></tr></tbody>`;
+}
+function drawCyl(S,cp,prog){
+  const c=$('cyl'); const [x,w,h]=setupCanvas(c);
+  const ink=css('--ink'),mut=css('--muted'),cq=css('--q'),cw=css('--w'),font=css('--f-mono'),surf=css('--surface2');
+  const Vref=Math.max(S.V1,S.V2)*1.15; const V=cp[0], p=cp[1]; const T=p*V/(S.m*S.g.R);
+  const cx=w/2, cwid=Math.min(w*.55,110), bot=h-40, top=36, Hc=bot-top;
+  const gh=Hc*(V/Vref); const py=bot-gh;
+  // gas color by temperature
+  const Tmin=Math.min(S.T1,S.T2), Tmax=Math.max(S.T1,S.T2); const fr=Tmax>Tmin?(T-Tmin)/(Tmax-Tmin):.5;
+  const hue=210-fr*190; x.fillStyle=`hsla(${hue},75%,55%,.45)`; x.fillRect(cx-cwid/2,py,cwid,gh);
+  // walls
+  x.strokeStyle=ink; x.lineWidth=3; x.beginPath(); x.moveTo(cx-cwid/2,top); x.lineTo(cx-cwid/2,bot); x.lineTo(cx+cwid/2,bot); x.lineTo(cx+cwid/2,top); x.stroke();
+  // piston
+  x.fillStyle=mut; x.fillRect(cx-cwid/2+2,py-12,cwid-4,12); x.fillRect(cx-4,top-24,8,py-12-(top-24));
+  if(S.n===Infinity){x.fillStyle=ink; x.fillRect(cx-cwid/2-6,py-16,8,6); x.fillRect(cx+cwid/2-2,py-16,8,6);}
+  // labels
+  x.fillStyle=ink; x.font=`11px ${font}`; x.textAlign='center';
+  x.fillText(`${fmt(T,4)} K`,cx,bot-gh/2+4); x.fillText(`${fmt(p,4)} kPa`,cx,bot-gh/2+18);
+  // heat arrow
+  const Qs=S.Q*prog; if(Math.abs(S.Q)>1e-6){x.strokeStyle=cq; x.fillStyle=cq; x.lineWidth=3; const ay=bot+8; const dir=S.Q>0?-1:1;
+    x.beginPath(); x.moveTo(cx,ay+(dir<0?24:0)); x.lineTo(cx,ay+(dir<0?6:22)); x.stroke(); x.beginPath(); if(dir<0){x.moveTo(cx,ay);x.lineTo(cx-6,ay+8);x.lineTo(cx+6,ay+8);} else {x.moveTo(cx,ay+30);x.lineTo(cx-6,ay+22);x.lineTo(cx+6,ay+22);} x.fill();
+    x.textAlign='left'; x.fillText(`Q ${fmt(Qs,3)} kJ`,cx+10,ay+18);} else {x.fillStyle=mut; x.textAlign='center'; x.fillText('断熱 Q = 0',cx,bot+24);}
+  // work label
+  if(Math.abs(S.W)>1e-6){x.fillStyle=cw; x.textAlign='center'; x.fillText(`W ${fmt(S.W*prog,3)} kJ`,cx,16);}
+  else {x.fillStyle=mut; x.textAlign='center'; x.fillText('W = 0（ピン固定）',cx,16);}
+}
+['sGas','sProc','sN','sM','sP1','sT1','sR','sWt'].forEach(id=>$(id).addEventListener('input',()=>{anim.t=1;drawProc();}));
+$('sProc').addEventListener('change',()=>{ if($('sProc').value==='v'){$('sR').value=Math.log(2).toFixed(3);} else if(+$('sR').value===+Math.log(2).toFixed(3)){$('sR').value=-1.609;} anim.t=1; drawProc();});
+$('sPlay').onclick=()=>{ if(anim.run) return; anim.run=true; anim.t=0; const t0=performance.now(); const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const step=now=>{anim.t=reduce?1:Math.min(1,(now-t0)/2200); drawProc(); if(anim.t<1) requestAnimationFrame(step); else anim.run=false;}; requestAnimationFrame(step);};
+window.addEventListener('resize',()=>{drawProc();});
+
+/* ---- flow sim ---- */
+const PRESETS={
+  turbine:{gas:'air',unk:'Wt',m:2,Q:-20,T1:1100,T2:700,w1:50,w2:120,z1:0,z2:0,Wt:0},
+  comp:{gas:'air',unk:'Wt',m:1.5,Q:-15,T1:290,T2:480,w1:20,w2:40,z1:0,z2:0,Wt:0},
+  nozzle:{gas:'air',unk:'w2',m:0.8,Q:0,T1:600,T2:480,w1:30,w2:0,z1:0,z2:0,Wt:0},
+  diffuser:{gas:'air',unk:'w2',m:0.8,Q:0,T1:280,T2:300,w1:250,w2:0,z1:0,z2:0,Wt:0},
+  heater:{gas:'air',unk:'Q',m:0.5,Q:0,T1:300,T2:550,w1:10,w2:12,z1:0,z2:0,Wt:0},
+};
+function loadPreset(){const p=PRESETS[$('fDev').value]; $('fGas').value=p.gas; $('fUnk').value=p.unk;
+  [['fM','m'],['fQ','Q'],['fT1','T1'],['fT2','T2'],['fW1','w1'],['fW2','w2'],['fZ1','z1'],['fZ2','z2'],['fWt','Wt']].forEach(([i,k])=>$(i).value=p[k]); calcFlow();}
+function calcFlow(){
+  const g=GASES.find(x=>x.id===$('fGas').value), unk=$('fUnk').value;
+  $('fQw').hidden=unk==='Q'; $('fW2w').hidden=unk==='w2'; $('fWtw').hidden=unk==='Wt';
+  const m=+$('fM').value||0, T1=+$('fT1').value, T2=+$('fT2').value, w1=+$('fW1').value||0, z1=+$('fZ1').value||0, z2=+$('fZ2').value||0;
+  let Q=+$('fQ').value||0, Wt=+$('fWt').value||0, w2=+$('fW2').value||0, err='';
+  const dh=g.cp*(T2-T1), dpe=G*(z2-z1)/1000;
+  if(unk==='Wt') Wt=Q-m*(dh+(w2*w2-w1*w1)/2000+dpe);
+  else if(unk==='Q') Q=Wt+m*(dh+(w2*w2-w1*w1)/2000+dpe);
+  else { const w2sq=w1*w1+2000*((m>0?(Q-Wt)/m:0)-dh-dpe); if(w2sq<0){err='この条件では出口流速が求まりません（エネルギーが足りない）。T₂ を見直してください。'; w2=NaN;} else w2=Math.sqrt(w2sq); }
+  const dke=(w2*w2-w1*w1)/2000;
+  const mdh=m*dh, mke=m*dke, mpe=m*dpe;
+  $('fEq').innerHTML=err?`<span class="warn">${err}</span>`:`Q̇ − Ẇt = ṁ[cp(T₂−T₁) + (w₂²−w₁²)/2 + gΔz]　→　<span style="color:var(--q)">${fmt(Q)}</span> − (<span style="color:var(--w)">${fmt(Wt)}</span>) = ${fmt(mdh)} + ${fmt(mke)} + ${fmt(mpe)} kW`;
+  const mx=Math.max(Math.abs(Q),Math.abs(Wt),Math.abs(mdh),Math.abs(mke)||0,Math.abs(mpe),1e-9);
+  const bar=(lab,val,col)=>{const ok=isFinite(val); const pct=ok?Math.abs(val)/mx*50:0; return `<div class="bar"><span>${lab}</span><div class="track"><div class="fill" style="background:${col};left:${val<0?50-pct:50}%;width:${pct}%"></div></div><span class="num">${fmt(val)} kW</span></div>`;};
+  $('fBars').innerHTML=bar('熱 Q̇',Q,'var(--q)')+bar('動力 Ẇt',Wt,'var(--w)')+bar('ṁΔh',mdh,'var(--h)')+bar('ṁΔ(w²/2)',mke,'var(--u)')+bar('ṁgΔz',mpe,'var(--muted)');
+  const lab={Wt:Wt>0?'外部へ取り出す動力':'外部から加える動力',Q:Q>0?'加熱量':'放熱量',w2:'出口流速'};
+  $('fKV').innerHTML=[
+    ['w','動力 Ẇt',Wt,'kW',unk==='Wt'?'← 求めた値':''],['q','熱 Q̇',Q,'kW',unk==='Q'?'← 求めた値':''],['u','出口流速 w₂',w2,'m/s',unk==='w2'?'← 求めた値':''],
+    ['h','比エンタルピー差 Δh',dh,'kJ/kg','cp(T₂−T₁)']
+  ].map(([c,k,val,u,t])=>`<div class="${c}"><div class="k">${k}</div><div class="vv">${fmt(val)} ${u}</div><div class="k" style="font-weight:400">${t}</div></div>`).join('');
+  drawFlowSvg($('fDev').value,{Q,Wt,w1,w2,T1,T2});
+}
+function drawFlowSvg(dev,d){
+  const shapes={
+    turbine:'M200 60 L320 30 L320 140 L200 110 Z', comp:'M200 30 L320 60 L320 110 L200 140 Z',
+    nozzle:'M200 35 L320 70 L320 100 L200 135 Z', diffuser:'M200 70 L320 35 L320 135 L200 100 Z',
+    heater:'M200 45 L320 45 L320 125 L200 125 Z'};
+  const names={turbine:'タービン',comp:'圧縮機',nozzle:'ノズル',diffuser:'ディフューザ',heater:'加熱器'};
+  const arrow=(x1,y1,x2,y2,col)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="3"/><polygon points="${x2},${y2} ${x2-(x2-x1?Math.sign(x2-x1)*10:6)},${y2-(x2-x1?6:Math.sign(y2-y1)*10)} ${x2-(x2-x1?Math.sign(x2-x1)*10:-6)},${y2+(x2-x1?6:-Math.sign(y2-y1)*10)}" fill="${col}"/>`;
+  let s=`<path d="${shapes[dev]}" fill="var(--surface2)" stroke="var(--ink)" stroke-width="2"/>`;
+  s+=`<text x="260" y="90" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)" font-family="var(--f-body)">${names[dev]}</text>`;
+  s+=arrow(60,85,195,85,'var(--accent)')+arrow(325,85,460,85,'var(--accent)');
+  s+=`<text x="60" y="72" font-size="11" fill="var(--muted)" font-family="var(--f-mono)">1：${fmt(d.T1)} K, ${fmt(d.w1)} m/s</text>`;
+  s+=`<text x="340" y="72" font-size="11" fill="var(--muted)" font-family="var(--f-mono)">2：${fmt(d.T2)} K, ${fmt(d.w2)} m/s</text>`;
+  if(Math.abs(d.Wt)>1e-6){ s+= d.Wt>0? arrow(260,28,260,4,'var(--w)'):arrow(260,4,260,28,'var(--w)'); s+=`<text x="270" y="16" font-size="11" fill="var(--w)" font-family="var(--f-mono)">Ẇt ${fmt(d.Wt)} kW</text>`;}
+  if(Math.abs(d.Q)>1e-6){ s+= d.Q>0? arrow(260,166,260,142,'var(--q)'):arrow(260,142,260,166,'var(--q)'); s+=`<text x="270" y="160" font-size="11" fill="var(--q)" font-family="var(--f-mono)">Q̇ ${fmt(d.Q)} kW</text>`;}
+  $('fSvg').innerHTML=s;
+}
+$('fDev').addEventListener('change',loadPreset);
+['fGas','fUnk','fM','fQ','fT1','fT2','fW1','fW2','fZ1','fZ2','fWt'].forEach(id=>$(id).addEventListener('input',calcFlow));
+
+/* ---- converter ---- */
+const PU=[['Pa',1e-3],['kPa',1],['MPa',1e3],['bar',100],['atm',101.325],['mmHg',101.325/760],['kgf/cm²',98.0665]];
+$('cPu').innerHTML=PU.map(([n],i)=>`<option value="${i}" ${n==='kPa'?'selected':''}>${n}</option>`).join('');
+function calcConv(){
+  const val=+$('cP').value, k=PU[+$('cPu').value][1], pa=+$('cPa').value||101.325;
+  const kpa=val*k, abs=$('cPk').value==='g'?kpa+pa:kpa, gg=abs-pa;
+  $('cPt').innerHTML=`<thead><tr><th>単位</th><th>絶対圧</th><th>ゲージ圧</th></tr></thead><tbody>`+PU.map(([n,f])=>`<tr><td>${n}</td><td class="num">${fmt(abs/f,5)}</td><td class="num">${fmt(gg/f,5)}</td></tr>`).join('')+`</tbody>`+(abs<0?`<caption class="warn" style="caption-side:bottom;text-align:left">絶対圧が負になっています（ありえない値）。</caption>`:'');
+  const t=+$('cT').value, u=$('cTu').value; const C=u==='C'?t:u==='K'?t-273.15:(t-32)*5/9;
+  $('cTt').innerHTML=`<tbody><tr><td>セルシウス温度</td><td class="num">${fmt(C,6)} ℃</td></tr><tr><td>絶対温度</td><td class="num">${fmt(C+273.15,6)} K</td></tr><tr><td>華氏</td><td class="num">${fmt(C*9/5+32,6)} ℉</td></tr></tbody>`+(C+273.15<0?`<caption class="warn" style="caption-side:bottom;text-align:left">絶対零度より低い温度です。</caption>`:'');
+}
+['cP','cPu','cPk','cPa','cT','cTu'].forEach(id=>$(id).addEventListener('input',calcConv));
+
+/* ================= boot ================= */
+renderTopics(); next(); renderScore(); newExam(); loadPreset(); calcConv(); route();
+</script>
