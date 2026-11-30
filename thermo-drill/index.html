@@ -127,6 +127,15 @@ td.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:ri
 /* exam */
 .examq{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px}
 .examq .num{font-family:var(--f-mono);font-weight:700;color:var(--accent);margin-right:6px}
+.kkpart{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:start;padding:8px 0;border-top:1px dashed var(--line)}
+.kkpart .lab{font-family:var(--f-mono);font-weight:700;color:var(--accent)}
+.kkpart .ansrow{grid-column:2}
+.kkv{font-size:.85rem;font-weight:700}
+.kkv.ok{color:var(--ok)} .kkv.ng{color:var(--ng)}
+.tq input,.tq select{width:100%;min-width:90px}
+.tq td{vertical-align:middle}
+.tq .ok{background:var(--okbg)} .tq .ng{background:var(--ngbg)}
+.tq .corr{display:block;font-size:.78rem;color:var(--ng);font-weight:700}
 .examres{font-family:var(--f-display);font-size:2rem;font-weight:900}
 
 /* sim */
@@ -171,6 +180,7 @@ canvas{display:block;width:100%}
     </div>
     <nav class="tabs" aria-label="セクション">
       <a href="#practice" data-view="practice">問題演習</a>
+      <a href="#kakomon" data-view="kakomon">過去問対策</a>
       <a href="#exam" data-view="exam">模擬テスト</a>
       <a href="#sim" data-view="sim">シミュレータ</a>
       <a href="#summary" data-view="summary">要点まとめ</a>
@@ -216,6 +226,62 @@ canvas{display:block;width:100%}
   <div class="stack" id="exList"></div>
   <div class="actions"><button class="btn" id="exGrade">採点する</button></div>
   <div id="exResult" style="margin-top:16px"></div>
+</section>
+
+<!-- ============ KAKOMON ============ -->
+<section id="v-kakomon" data-v="kakomon" hidden>
+  <h2>過去問対策（2023年度 中間テスト型）</h2>
+  <p class="lead">まず過去問の解答で解き方を確認し、下の「類題」で同じ形式の問題を数値・聞き方を変えて練習します。</p>
+
+  <div class="panel stack" style="gap:14px">
+    <div class="eyebrow">2023年度 熱力学の基礎 中間テスト：解答</div>
+
+    <div>
+      <h3>1. 物理量の表</h3>
+      <div class="tblwrap"><table>
+        <thead><tr><th>A. 日本語名称</th><th>B. 英語名称</th><th>C. SI 単位</th><th>D. 状態量</th></tr></thead>
+        <tbody>
+          <tr><td>仕事</td><td>work</td><td class="num">J</td><td>×</td></tr>
+          <tr><td>比内部エネルギー</td><td>specific internal energy</td><td class="num">J/kg</td><td>○</td></tr>
+          <tr><td><b>熱（熱量）</b></td><td>heat</td><td class="num">J</td><td>×</td></tr>
+          <tr><td><b>比体積</b></td><td>specific volume</td><td class="num">m³/kg</td><td>○</td></tr>
+          <tr><td>圧力</td><td>pressure</td><td class="num">Pa</td><td>○</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">仕事と熱は経路で変わる過程量なので ×。状態だけで決まる量（u, v, p, T, h …）は ○。「比〜」は 1 kg あたりなので単位に /kg が付きます。</p>
+    </div>
+
+    <div>
+      <h3>2. 蒸気タービン（定常流動系）</h3>
+      <p style="margin:0 0 6px">与えられた値：ṁ = 2.5 kg/s、Ẇt = 1000 kW、w₁ = 50 m/s、w₂ = 370 m/s、放熱 18 kJ/kg → q = −18 kJ/kg（系から出る熱なので負）</p>
+      <ol style="margin:0;padding-left:1.4em">
+        <li><b>(1) 工業仕事</b>：<span class="f">wt = Ẇt/ṁ</span> = 1000 / 2.5 = <span class="v">400 kJ/kg</span></li>
+        <li><b>(2) h₂ − h₁</b>：エネルギー式 <span class="f">q − wt = (h₂ − h₁) + (w₂² − w₁²)/2</span><br>
+          運動エネルギー項 (370² − 50²)/2 = 67 200 J/kg = <span class="v">67.2 kJ/kg</span><br>
+          h₂ − h₁ = q − wt − 67.2 = −18 − 400 − 67.2 = <span class="v">−485.2 kJ/kg</span>（比エンタルピーが 485.2 kJ/kg 減少）</li>
+      </ol>
+      <p class="note">問題文の「出口と入口の比エンタルピーを h₁、h₂」は順番が逆の誤植と思われます。ここでは h₁ を入口、h₂ を出口としました（設問(2) の h₂ − h₁ もこの読み方で意味が通ります）。</p>
+    </div>
+
+    <div>
+      <h3>3. 剛体容器の加熱（等積変化）</h3>
+      <p style="margin:0 0 6px">与えられた値：m = 0.3 kg、p₁ = 100 kPa、t₁ = 20 ℃ → T₁ = 293.15 K、p₂ = 383 kPa、R = 0.298、cv = 0.745 kJ/(kg·K)</p>
+      <ol style="margin:0;padding-left:1.4em">
+        <li><b>(1)</b> マイヤーの関係 <span class="f">cp = cv + R</span> = 0.745 + 0.298 = <span class="v">1.043 kJ/(kg·K)</span>、<span class="f">κ = cp/cv</span> = 1.043 / 0.745 = <span class="v">1.40</span></li>
+        <li><b>(2)</b> <span class="f">ρ₁ = p₁/(RT₁)</span> = 100 / (0.298 × 293.15) = <span class="v">1.145 kg/m³</span>（kPa と kJ なので 10³ は打ち消し合う）</li>
+        <li><b>(3)</b> 体積一定なので <span class="f">p₁/T₁ = p₂/T₂</span>：T₂ = 293.15 × 383/100 = <span class="v">1123 K</span>（= 849.6 ℃）</li>
+        <li><b>(4)</b> <span class="f">U₂ − U₁ = m cv (T₂ − T₁)</span> = 0.3 × 0.745 × (1122.8 − 293.15) = <span class="v">185.4 kJ</span></li>
+        <li><b>(5)</b> <span class="f">H₂ − H₁ = m cp (T₂ − T₁)</span> = 0.3 × 1.043 × 829.6 = <span class="v">259.6 kJ</span></li>
+      </ol>
+      <p class="note">検算：H₂ − H₁ = (U₂ − U₁) + V(p₂ − p₁)。V = mRT₁/p₁ = 0.2621 m³ なので 185.4 + 0.2621 × 283 = 259.6 kJ で一致。T₁ = 293 K で計算すると T₂ = 1122 K、ΔU = 185.3 kJ、ΔH = 259.4 kJ になりますが、どちらでも正解です。</p>
+    </div>
+  </div>
+
+  <div class="row" style="align-items:center;justify-content:space-between;margin:28px 0 12px">
+    <div><h2 style="margin:0">類題</h2><p class="lead" style="margin:0">大問 1・2・3 と同じ形式。数値・聞き方・機器が毎回変わります。</p></div>
+    <button class="btn" id="kkNew">新しい類題セットを作る</button>
+  </div>
+  <div class="stack" id="kkList"></div>
 </section>
 
 <!-- ============ SIM ============ -->
@@ -668,7 +734,7 @@ function judge(inst,val){
 
 <script>
 /* ================= UI: routing ================= */
-const VIEWS=['practice','exam','sim','summary'];
+const VIEWS=['practice','kakomon','exam','sim','summary'];
 function route(){
   const h=location.hash.slice(1); const view=VIEWS.includes(h)?h:'practice';
   document.querySelectorAll('[data-v]').forEach(s=>s.hidden=s.dataset.v!==view);
@@ -991,6 +1057,168 @@ function calcConv(){
 }
 ['cP','cPu','cPk','cPa','cT','cTu'].forEach(id=>$(id).addEventListener('input',calcConv));
 
+/* ================= 過去問対策：類題 ================= */
+const QTY=[
+ {jp:['仕事'],en:['work'],u:'J',s:false},
+ {jp:['熱','熱量'],en:['heat','quantity of heat'],u:'J',s:false},
+ {jp:['内部エネルギー'],en:['internal energy'],u:'J',s:true},
+ {jp:['比内部エネルギー'],en:['specific internal energy'],u:'J/kg',s:true},
+ {jp:['エンタルピー'],en:['enthalpy'],u:'J',s:true},
+ {jp:['比エンタルピー'],en:['specific enthalpy'],u:'J/kg',s:true},
+ {jp:['体積','容積'],en:['volume'],u:'m³',s:true},
+ {jp:['比体積'],en:['specific volume'],u:'m³/kg',s:true},
+ {jp:['密度'],en:['density'],u:'kg/m³',s:true},
+ {jp:['圧力'],en:['pressure'],u:'Pa',s:true},
+ {jp:['温度','絶対温度','熱力学温度'],en:['temperature','absolute temperature','thermodynamic temperature'],u:'K',s:true},
+ {jp:['質量'],en:['mass'],u:'kg',s:true},
+ {jp:['工業仕事'],en:['technical work','industrial work'],u:'J',s:false},
+ {jp:['動力','仕事率'],en:['power'],u:'W',s:false},
+ {jp:['比仕事','比工業仕事'],en:['specific work','specific technical work'],u:'J/kg',s:false},
+ {jp:['比熱','比熱容量'],en:['specific heat','specific heat capacity'],u:'J/(kg·K)',s:true},
+];
+const UNITS=['J','J/kg','J/(kg·K)','W','Pa','K','kg','m³','m³/kg','kg/m³','N'];
+const norm=s=>(s||'').toLowerCase().replace(/[\s　・]/g,'').replace(/（.*?）|\(.*?\)/g,'');
+
+function genTable(){
+  const rows=shuffle(QTY).slice(0,5).map((q,i)=>({q,given:i<2?'jp':i<4?'en':pick(['jp','en'])}));
+  return {kind:'table',title:'大問1型：物理量の表',rows:shuffle(rows)};
+}
+function renderTable(P,i){
+  return `<p class="qtext">下の表の空欄を埋めよ。A：日本語名称、B：英語名称、C：SI 単位、D：状態量なら ○、非状態量なら ×。</p>
+  <div class="tblwrap"><table class="tq"><thead><tr><th>A. 日本語名称</th><th>B. 英語名称</th><th>C. 単位</th><th>D. 状態量</th></tr></thead><tbody>`+
+  P.rows.map((r,j)=>`<tr data-r="${j}">
+    <td>${r.given==='jp'?r.q.jp[0]:`<input type="text" id="k${i}r${j}a" placeholder="日本語名称">`}</td>
+    <td>${r.given==='en'?r.q.en[0]:`<input type="text" id="k${i}r${j}b" placeholder="英語名称" autocapitalize="off">`}</td>
+    <td><select id="k${i}r${j}c"><option value="">—</option>${UNITS.map(u=>`<option>${u}</option>`).join('')}</select></td>
+    <td><select id="k${i}r${j}d"><option value="">—</option><option value="1">○</option><option value="0">×</option></select></td></tr>`).join('')+
+  `</tbody></table></div>`;
+}
+function checkTable(P,i,root){
+  let ok=0,n=0;
+  P.rows.forEach((r,j)=>{
+    const cell=(id,good,corr)=>{const el=root.querySelector('#'+id); if(!el) return; n++; const td=el.closest('td'); td.classList.toggle('ok',good); td.classList.toggle('ng',!good); if(good) ok++;
+      td.querySelector('.corr')?.remove(); if(!good) td.insertAdjacentHTML('beforeend',`<span class="corr">→ ${corr}</span>`);};
+    if(r.given!=='jp'){const v=norm(root.querySelector(`#k${i}r${j}a`).value); cell(`k${i}r${j}a`,r.q.jp.some(a=>norm(a)===v),r.q.jp.join(' / '));}
+    if(r.given!=='en'){const v=norm(root.querySelector(`#k${i}r${j}b`).value); cell(`k${i}r${j}b`,r.q.en.some(a=>norm(a)===v),r.q.en.join(' / '));}
+    cell(`k${i}r${j}c`,root.querySelector(`#k${i}r${j}c`).value===r.q.u,r.q.u);
+    const d=root.querySelector(`#k${i}r${j}d`).value; cell(`k${i}r${j}d`,d!==''&&(d==='1')===r.q.s,r.q.s?'○':'×');
+  });
+  return [ok,n];
+}
+function tableSol(P){
+  return `<div class="sol"><div class="eyebrow">ポイント</div><ol>
+  <li>過程量（経路で値が変わる）：仕事・熱・工業仕事・動力 → ×。それ以外の p, T, v, u, h, U, H … は ○。</li>
+  <li>「比〜」は 1 kg あたり → 単位に /kg。密度は kg/m³、比体積はその逆数 m³/kg。</li>
+  <li>エネルギー（仕事・熱・内部エネルギー・エンタルピー）は J、仕事率（動力）は W = J/s。</li></ol></div>`;
+}
+
+/* 大問2型：定常流動 */
+function genFlow(){
+  const V=pick(['A','A','B','C','D']);
+  const m=ri(10,50)/10, w1=ri(3,10)*10;
+  const fs=x=>sg(x);
+  if(V==='D'){ // compressor
+    const w2=ri(6,15)*10, dke=(w2*w2-w1*w1)/2000, P=Math.round(m*ri(15,30)*10), ql=ri(3,20), wt=-P/m, dh=-ql-wt-dke;
+    return {kind:'multi',title:'大問2型：空気圧縮機（定常流動系）',
+      text:`定常流動系として、${v(m,'kg/s')} の空気を圧縮する圧縮機を考える。圧縮機の駆動に ${v(P,'kW')} の動力を外部から与えている。入口と出口の流速は ${v(w1,'m/s')}、${v(w2,'m/s')} であり、圧縮機から外部への放熱量は ${v(ql,'kJ/kg')} である。入口・出口の比エンタルピーを h₁、h₂ とし、位置エネルギーの差は無視できる。`,
+      parts:[{q:'空気 1 kg 当たりの工業仕事 wt はいくらか（系がする仕事を正とし、符号つきで）。',ans:wt,unit:'kJ/kg',abs:.05},
+             {q:'比エンタルピー変化量 h₂ − h₁ はいくらか。',ans:dh,unit:'kJ/kg',abs:.05}],
+      steps:[`動力は外から与えられる → ${f('wt = −Ẇ/ṁ')} = −${P}/${m} = ${v(wt,'kJ/kg')}`,`放熱なので q = −${ql} kJ/kg`,`運動エネルギー項 (${w2}² − ${w1}²)/2 = ${fmt(dke*1000)} J/kg = ${v(dke,'kJ/kg')}`,`${f('q − wt = (h₂ − h₁) + (w₂² − w₁²)/2')}`,`h₂ − h₁ = ${fs(-ql)} − (${fs(wt)}) − ${fmt(dke)} = ${v(dh,'kJ/kg')}`]};
+  }
+  const w2=ri(15,40)*10, dke=(w2*w2-w1*w1)/2000;
+  if(V==='A'){
+    const P=ri(5,40)*100, ql=ri(5,30), wt=P/m, dh=-ql-wt-dke;
+    return {kind:'multi',title:'大問2型：蒸気タービン（定常流動系）',
+      text:`定常流動系のシステムとして、${v(m,'kg/s')} の蒸気が流動し、${v(P,'kW')} の動力を得ている蒸気タービンを考える。入口部と出口部の速度は ${v(w1,'m/s')}、${v(w2,'m/s')} である。タービンから外部への放熱量は ${v(ql,'kJ/kg')} である。入口と出口の比エンタルピーを h₁、h₂ とし、位置エネルギーの差は無視できる。`,
+      parts:[{q:'蒸気 1 kg 当たりの工業仕事はいくらか。',ans:wt,unit:'kJ/kg'},
+             {q:'比エンタルピー変化量 h₂ − h₁ はいくらか。',ans:dh,unit:'kJ/kg',abs:.05},
+             {q:'入口の比エンタルピーが h₁ = '+fmt(Math.round((-dh+ri(2000,2600))/10)*10)+' kJ/kg のとき、出口の比エンタルピー h₂ はいくらか。',ans:null,unit:'kJ/kg',_h1:true}],
+      steps:[`${f('wt = Ẇt/ṁ')} = ${P}/${m} = ${v(wt,'kJ/kg')}`,`放熱なので q = −${ql} kJ/kg`,`運動エネルギー項 (${w2}² − ${w1}²)/2 = ${fmt(dke*1000)} J/kg = ${v(dke,'kJ/kg')}（J → kJ に直すのを忘れない）`,`${f('q − wt = (h₂ − h₁) + (w₂² − w₁²)/2')}`,`h₂ − h₁ = ${fs(-ql)} − ${fmt(wt)} − ${fmt(dke)} = ${v(dh,'kJ/kg')}`],dh};
+  }
+  if(V==='B'){
+    const h1=ri(300,350)*10, drop=ri(30,90)*10, h2=h1-drop, ql=ri(5,30), wt=-ql+drop-dke, P=m*wt;
+    return {kind:'multi',title:'大問2型：蒸気タービン（出力を求める）',
+      text:`${v(m,'kg/s')} の蒸気が流れる蒸気タービンの入口の比エンタルピーは ${v(h1,'kJ/kg')}、出口は ${v(h2,'kJ/kg')} である。入口・出口の速度は ${v(w1,'m/s')}、${v(w2,'m/s')}、外部への放熱量は ${v(ql,'kJ/kg')} である。位置エネルギーの差は無視できる。`,
+      parts:[{q:'蒸気 1 kg 当たりの工業仕事はいくらか。',ans:wt,unit:'kJ/kg'},{q:'タービンの出力（動力）はいくらか。',ans:P,unit:'kW'}],
+      steps:[`q = −${ql} kJ/kg、h₂ − h₁ = ${h2} − ${h1} = ${v(-drop,'kJ/kg')}`,`運動エネルギー項 (${w2}² − ${w1}²)/2 = ${v(dke,'kJ/kg')}`,`${f('wt = q − (h₂ − h₁) − (w₂² − w₁²)/2')} = −${ql} + ${drop} − ${fmt(dke)} = ${v(wt,'kJ/kg')}`,`${f('Ẇt = ṁ wt')} = ${m} × ${fmt(wt)} = ${v(P,'kW')}`]};
+  }
+  // C: heat loss in kW
+  const P=ri(5,40)*100, Ql=ri(10,90), q=-Ql/m, wt=P/m, dh=q-wt-dke;
+  return {kind:'multi',title:'大問2型：蒸気タービン（放熱が kW で与えられる）',
+    text:`${v(m,'kg/s')} の蒸気が流れ、${v(P,'kW')} の動力を発生する蒸気タービンがある。入口・出口の速度は ${v(w1,'m/s')}、${v(w2,'m/s')} で、タービン全体から外部へ ${v(Ql,'kW')} の熱が逃げている。位置エネルギーの差は無視できる。`,
+    parts:[{q:'蒸気 1 kg 当たりの放熱量はいくらか（正の値で）。',ans:-q,unit:'kJ/kg'},{q:'蒸気 1 kg 当たりの工業仕事はいくらか。',ans:wt,unit:'kJ/kg'},{q:'比エンタルピー変化量 h₂ − h₁ はいくらか。',ans:dh,unit:'kJ/kg',abs:.05}],
+    steps:[`1 kg 当たりに直す：放熱 ${Ql}/${m} = ${v(-q,'kJ/kg')} → q = ${v(q,'kJ/kg')}`,`${f('wt = Ẇt/ṁ')} = ${v(wt,'kJ/kg')}`,`運動エネルギー項 ${v(dke,'kJ/kg')}`,`h₂ − h₁ = q − wt − Δke = ${fs(q)} − ${fmt(wt)} − ${fmt(dke)} = ${v(dh,'kJ/kg')}`]};
+}
+
+/* 大問3型：剛体容器 / 発展：等圧 */
+function genVessel(){
+  const GS=[[0.287,1.4],[0.297,1.4],[0.298,1.4],[0.260,1.4],[0.189,1.3],[0.208,1.67],[0.277,1.4],[0.4615,1.33]];
+  const [R,k0]=pick(GS), cv=Number((R/(k0-1)).toFixed(3)), cp=cv+R, k=cp/cv;
+  const m=ri(1,20)/10, p1=pick([100,100,101.3,150,200,300]), t1=ri(0,40), T1=t1+273.15;
+  const V=pick(['p2','p2','t2','Q','isobaric']);
+  const dens=pick(['rho','v','V']);
+  const rho=p1/(R*T1), vv=1/rho, Vol=m/rho;
+  const dPart={rho:{q:'状態 1 の気体の密度 ρ₁ を求めよ。',ans:rho,unit:'kg/m³',st:`${f('ρ₁ = p₁/(RT₁)')} = ${p1}/(${R} × ${fmt(T1,5)}) = ${v(rho,'kg/m³')}`},
+    v:{q:'状態 1 の気体の比体積 v₁ を求めよ。',ans:vv,unit:'m³/kg',st:`${f('v₁ = RT₁/p₁')} = ${R} × ${fmt(T1,5)}/${p1} = ${v(vv,'m³/kg')}`},
+    V:{q:V==='isobaric'?'状態 1 の体積 V₁ を求めよ。':'容器の容積 V を求めよ。',ans:Vol,unit:'m³',st:`${f('V = mRT₁/p₁')} = ${m} × ${R} × ${fmt(T1,5)}/${p1} = ${v(Vol,'m³')}`}}[V==='isobaric'?'V':dens];
+  const head=[{q:'この気体の定圧比熱 cp を求めよ。',ans:cp,unit:'kJ/(kg·K)'},{q:'比熱比 κ を求めよ。',ans:k,unit:'',tol:.005},dPart];
+  const st0=[`(1) ${f('cp = cv + R')} = ${cv} + ${R} = ${v(cp,'kJ/(kg·K)')}、${f('κ = cp/cv')} = ${fmt(cp)}/${cv} = ${v(k)}`,`(2) ${dPart.st}`];
+  const given=`気体定数 R = ${v(R,'kJ/(kg·K)')}、定容比熱 cv = ${v(cv,'kJ/(kg·K)')} である。`;
+  if(V==='isobaric'){
+    const t2=t1+ri(10,50)*10, T2=t2+273.15, V2=Vol*T2/T1, W=p1*(V2-Vol), dU=m*cv*(T2-T1), dH=m*cp*(T2-T1);
+    return {kind:'multi',title:'大問3型（発展）：ピストン付きシリンダの等圧加熱',
+      text:`なめらかに動くピストンを持つシリンダ内に、ある理想気体 ${v(m,'kg')} が圧力 ${v(p1,'kPa')}、t₁ = ${v(t1,'℃')} の状態で封入されている。圧力を一定に保ったまま加熱したところ、温度が t₂ = ${v(t2,'℃')} になった。${given}`,
+      parts:[...head,{q:'状態 2 の体積 V₂ を求めよ。',ans:V2,unit:'m³'},{q:'気体が外部にした仕事 W₁₂ はいくらか。',ans:W,unit:'kJ'},{q:'内部エネルギー変化量 U₂ − U₁ はいくらか。',ans:dU,unit:'kJ'},{q:'加えた熱量 Q₁₂ はいくらか。',ans:dH,unit:'kJ'}],
+      steps:[...st0,`(3) 等圧なので ${f('V₂ = V₁ T₂/T₁')} = ${fmt(Vol)} × ${fmt(T2,5)}/${fmt(T1,5)} = ${v(V2,'m³')}`,`(4) ${f('W = p(V₂ − V₁)')} = ${p1} × (${fmt(V2)} − ${fmt(Vol)}) = ${v(W,'kJ')}（= mR(T₂ − T₁) でも同じ）`,`(5) ${f('U₂ − U₁ = m cv (T₂ − T₁)')} = ${m} × ${cv} × ${t2-t1} = ${v(dU,'kJ')}`,`(6) ${f('Q = ΔU + W = m cp (T₂ − T₁)')} = ${v(dH,'kJ')}`]};
+  }
+  let T2,p2,intro,mid=[],stm=[];
+  if(V==='p2'){p2=Math.round(p1*(1.5+Math.random()*3.5)); T2=T1*p2/p1;
+    intro=`この容器を加熱したところ、P₂ = ${v(p2,'kPa')} となった。`;
+    mid=[{q:'状態 2 の気体の温度 T₂ を求めよ。',ans:T2,unit:'K',tol:.005}]; stm=[`(3) 体積一定 ${f('p₁/T₁ = p₂/T₂')} → T₂ = ${fmt(T1,5)} × ${p2}/${p1} = ${v(T2,'K')}（${fmt(T2-273.15)} ℃）`];}
+  else if(V==='t2'){const t2=ri(10,60)*10; T2=t2+273.15; p2=p1*T2/T1;
+    intro=`この容器を加熱したところ、温度が t₂ = ${v(t2,'℃')} となった。`;
+    mid=[{q:'状態 2 の圧力 p₂ を求めよ。',ans:p2,unit:'kPa'}]; stm=[`(3) 体積一定 ${f('p₂ = p₁ T₂/T₁')} = ${p1} × ${fmt(T2,5)}/${fmt(T1,5)} = ${v(p2,'kPa')}`];}
+  else {const Q=ri(5,40)*10; T2=T1+Q/(m*cv); p2=p1*T2/T1;
+    intro=`この容器に ${v(Q,'kJ')} の熱を加えた。`;
+    mid=[{q:'状態 2 の気体の温度 T₂ を求めよ。',ans:T2,unit:'K',tol:.005},{q:'状態 2 の圧力 p₂ を求めよ。',ans:p2,unit:'kPa'}];
+    stm=[`(3) 剛体容器 → W = 0 → ${f('Q = U₂ − U₁ = m cv (T₂ − T₁)')}、T₂ = ${fmt(T1,5)} + ${Q}/(${m} × ${cv}) = ${v(T2,'K')}`,`(4) ${f('p₂ = p₁ T₂/T₁')} = ${v(p2,'kPa')}`];}
+  const dU=m*cv*(T2-T1), dH=m*cp*(T2-T1);
+  const tail=[{q:'状態 1 から状態 2 への内部エネルギー変化量 U₂ − U₁ はいくらか。',ans:dU,unit:'kJ'},{q:'状態 1 から状態 2 へのエンタルピー変化量 H₂ − H₁ はいくらか。',ans:dH,unit:'kJ'}];
+  if(V!=='Q'&&Math.random()<.5) tail.push({q:'この間に気体に加えた熱量 Q₁₂ はいくらか。',ans:dU,unit:'kJ'});
+  const parts=[...head,...mid,...tail];
+  const steps=[...st0,...stm,`${f('U₂ − U₁ = m cv (T₂ − T₁)')} = ${m} × ${cv} × ${fmt(T2-T1)} = ${v(dU,'kJ')}`,`${f('H₂ − H₁ = m cp (T₂ − T₁)')} = ${m} × ${fmt(cp)} × ${fmt(T2-T1)} = ${v(dH,'kJ')}`];
+  if(parts.length>head.length+mid.length+2) steps.push(`剛体容器なので仕事 W = 0、${f('Q₁₂ = U₂ − U₁')} = ${v(dU,'kJ')}（H₂ − H₁ ではない点に注意）`);
+  steps.push(`検算：${f('H₂ − H₁ = (U₂ − U₁) + V(p₂ − p₁)')} = ${fmt(dU)} + ${fmt(Vol)} × ${fmt(p2-p1)} = ${v(dU+Vol*(p2-p1),'kJ')}`);
+  return {kind:'multi',title:'大問3型：変形しない密閉容器の加熱',
+    text:`変形しない密閉容器内に、ある理想気体 ${v(m,'kg')} が圧力 P₁ = ${v(p1,'kPa')}、t₁ = ${v(t1,'℃')} の状態で封入されている。${intro}初期状態を状態 1、加熱後の状態を状態 2 とする。また、${given}`,parts,steps};
+}
+
+let kk=[];
+function makeKK(i){
+  const P=[genTable,genFlow,genVessel][i]();
+  if(P.parts) P.parts.forEach(p=>{if(p._h1){const h1=Number(p.q.match(/h₁ = ([\d.]+)/)[1]); p.ans=h1+P.dh; P.steps.push(`${f('h₂ = h₁ + (h₂ − h₁)')} = ${h1} + (${fmt(P.dh)}) = ${v(p.ans,'kJ/kg')}`);}});
+  return P;
+}
+function cardHTML(P,i){
+  return `<div class="examq" id="kk${i}"><div class="qhead"><span class="num">大問${i+1}</span><span class="t">${P.title}</span></div>`+
+    (P.kind==='table'?renderTable(P,i):`<p class="qtext">${P.text}以下の設問に答えよ。</p>`+P.parts.map((p,j)=>`<div class="kkpart"><span class="lab">(${j+1})</span><span>${p.q}</span><div class="ansrow"><input type="text" inputmode="decimal" id="k${i}p${j}" placeholder="数値" autocomplete="off"><span class="unit">${p.unit}</span><span class="kkv" id="k${i}v${j}"></span></div></div>`).join(''))+
+    `<div class="actions"><button class="btn" data-kc="${i}">答え合わせ</button><button class="btn ghost" data-ks="${i}">解き方を見る</button><button class="btn ghost" data-kr="${i}">この大問だけ作り直す</button></div><div class="kksol"></div><div class="kkres"></div></div>`;
+}
+function newKK(){kk=[0,1,2].map(makeKK); document.getElementById('kkList').innerHTML=kk.map(cardHTML).join('');}
+function kkSol(P){return P.kind==='table'?tableSol(P):`<div class="sol"><div class="eyebrow">解き方</div><ol>${P.steps.map(s=>`<li>${s}</li>`).join('')}</ol><div class="final">答え：`+P.parts.map((p,j)=>`(${j+1}) ${v(p.ans,p.unit)}`).join('　')+`</div></div>`;}
+document.getElementById('kkList').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.kc!==undefined){const i=+b.dataset.kc, P=kk[i], root=document.getElementById('kk'+i); let ok=0,n=0;
+    if(P.kind==='table'){[ok,n]=checkTable(P,i,root);}
+    else P.parts.forEach((p,j)=>{n++; const r=judge({type:'num',ans:p.ans,tol:p.tol,abs:p.abs},root.querySelector(`#k${i}p${j}`).value); const el=root.querySelector(`#k${i}v${j}`);
+      if(r) ok++; el.className='kkv '+(r?'ok':'ng'); el.textContent=r?'正解':(r===null?'未入力':`不正解（${fmt(p.ans)} ${p.unit}）`);});
+    root.querySelector('.kkres').innerHTML=`<div class="verdict ${ok===n?'ok':'ng'}">${ok} / ${n} 正解</div>`;
+    root.querySelector('.kksol').innerHTML=kkSol(P);}
+  if(b.dataset.ks!==undefined){const i=+b.dataset.ks; document.getElementById('kk'+i).querySelector('.kksol').innerHTML=kkSol(kk[i]);}
+  if(b.dataset.kr!==undefined){const i=+b.dataset.kr; kk[i]=makeKK(i); document.getElementById('kk'+i).outerHTML=cardHTML(kk[i],i);}
+});
+document.getElementById('kkNew').onclick=newKK;
+
 /* ================= boot ================= */
-renderTopics(); next(); renderScore(); newExam(); loadPreset(); calcConv(); route();
+renderTopics(); next(); renderScore(); newExam(); newKK(); loadPreset(); calcConv(); route();
 </script>
