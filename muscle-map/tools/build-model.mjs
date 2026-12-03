@@ -45,21 +45,28 @@ function append(id, pos, nrm, idx) {
   for (let i = 0; i < idx.length; i++) g.idx.push(idx[i] + base);
 }
 
+// 外腹斜筋は腱膜ごとお腹の正面を覆うので、正面中央は削って腹直筋を見せる
+const TRIM = { obliques: (x, y, z) => !(Math.abs(x) < 0.085 && z > 0.03) };
+
 // ---- 1) @dagno/anatomy-model（筋肉が個別に分かれている）
 const DG = 'node_modules/@dagno/anatomy-model/model/';
 const atlas = JSON.parse(readFileSync(DG + 'atlas.json', 'utf8'));
 const chunks = atlas.chunks.map((c) => gunzipSync(readFileSync(DG + c.gzip)));
+const MUSCLE_WORDS = /tibialis|fibularis|peroneus|extensor|flexor|hallucis|muscle|abductor|adductor|lumbrical|interosse/i;
 const SKIP_BONE = /tooth|teeth|incisor|canine|premolar|molar|hyoid|ossicle|malleus|incus|stapes|cartilage/i;
 for (const p of atlas.parts) {
   let id = null;
-  if (p.system === 'muscular') id = classify(p.name) || 'context';
+  // 一部の筋肉（前脛骨筋など）が skeletal に分類されているので名前でも判定する
+  const looksMuscle = MUSCLE_WORDS.test(p.name);
+  if (p.system === 'muscular' || (p.system === 'skeletal' && looksMuscle)) id = classify(p.name) || 'context';
   else if (p.system === 'skeletal' && !SKIP_BONE.test(p.name)) id = 'bone';
   if (!id) continue;
   const buf = chunks[p.chunk];
   const pos = new Float32Array(buf.buffer, buf.byteOffset + p.positions, p.vertexCount * 3);
   const n16 = new Int16Array(buf.buffer.slice(buf.byteOffset + p.normals, buf.byteOffset + p.normals + p.vertexCount * 6));
   const nrm = Array.from(n16, (v) => Math.max(v / 32767, -1));
-  const idx = new Uint32Array(buf.buffer.slice(buf.byteOffset + p.indices, buf.byteOffset + p.indices + p.indexCount * 4));
+  let idx = new Uint32Array(buf.buffer.slice(buf.byteOffset + p.indices, buf.byteOffset + p.indices + p.indexCount * 4));
+  if (TRIM[id]) idx = pickTriangles({ pos, idx }, TRIM[id]).idx;
   append(id, pos, nrm, idx);
 }
 
@@ -98,15 +105,16 @@ function pickTriangles(mesh, pred) {
   }
   return { pos: mesh.pos, nrm: mesh.nrm, idx };
 }
-export const SPLIT = {
-  abs: (x, y, z) => Math.abs(x) < 0.075 && z > 0.02,
-  lats: (x, y, z) => Math.abs(x) > 0.07 && y > 1.05 && y < 1.42,
+// 腹直筋 = 腹壁筋群の正面中央 / 広背筋 = 肩帯筋群のうち背中側の下半分
+const SPLIT = {
+  abs: (x, y, z) => Math.abs(x) < 0.08 && z > 0.02,
+  lats: (x, y, z) => z < -0.03 && y < 1.33,
 };
 {
   const abd = oaMesh('abdominal_muscles');
   const r = pickTriangles(abd, SPLIT.abs);
   append('abs', r.pos, r.nrm, r.idx);
-  for (const side of ['back_muscles_l', 'back_muscles_r']) {
+  for (const side of ['shoulder_muscles_l', 'shoulder_muscles_r']) {
     const b = oaMesh(side);
     const l = pickTriangles(b, SPLIT.lats);
     append('lats', l.pos, l.nrm, l.idx);
