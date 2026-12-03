@@ -93,6 +93,13 @@ h2 small { color: var(--sub); font-weight: normal; font-size: 11px; margin-left:
 #log li.faded { opacity: .45; }
 #log .empty { color: var(--sub); }
 
+#confirm { position: fixed; inset: 0; background: rgba(0, 0, 0, .55); display: flex; align-items: center; justify-content: center; z-index: 10; }
+#confirm[hidden] { display: none; }
+#confirm .box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; width: min(340px, 90vw); }
+#confirm p { margin: 0 0 14px; font-size: 14px; line-height: 1.6; }
+#confirm .row { justify-content: flex-end; }
+#confirm button { padding: 9px 16px; font-size: 13px; }
+
 @media (max-width: 860px) {
   #app { grid-template-columns: 1fr; grid-template-rows: 58dvh 1fr; }
   #panel { border-left: 0; border-top: 1px solid var(--line); }

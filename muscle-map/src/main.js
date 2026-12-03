@@ -414,10 +414,13 @@ document.querySelectorAll('[data-skip]').forEach((b) => b.addEventListener('clic
 $('#now').addEventListener('click', () => {
   // 未来に付けた記録は「今」より先になるので消える前に確認
   const future = state.log.filter((e) => e.time > Date.now()).length;
-  if (future && !confirm(`デモ時間中に付けた記録が${future}件あります。今に戻すとそれらは削除されます。よろしいですか？`)) return;
-  state.log = state.log.filter((e) => e.time <= Date.now());
-  state.offsetMs = 0;
-  commit();
+  const run = () => {
+    state.log = state.log.filter((e) => e.time <= Date.now());
+    state.offsetMs = 0;
+    commit();
+  };
+  if (future) askConfirm(`デモ時間中に付けた記録が${future}件あります。今に戻すとそれらは削除されます。`, '今に戻す', run);
+  else run();
 });
 $('#neglect').addEventListener('change', (e) => { state.showNeglect = e.target.checked; commit(); });
 $('#undo').addEventListener('click', () => {
@@ -428,11 +431,24 @@ $('#undo').addEventListener('click', () => {
   commit();
 });
 $('#reset').addEventListener('click', () => {
-  if (!confirm('記録をすべて削除します。よろしいですか？')) return;
-  state.log = [];
-  state.offsetMs = 0;
-  commit();
+  askConfirm('記録をすべて削除します。よろしいですか？', '削除する', () => {
+    state.log = [];
+    state.offsetMs = 0;
+    commit();
+  });
 });
+
+// ページ内の確認ダイアログ（埋め込み環境では confirm() が使えないため）
+function askConfirm(message, okLabel, onOk) {
+  const dlg = $('#confirm');
+  $('#confirm-msg').textContent = message;
+  const ok = $('#confirm-ok');
+  ok.textContent = okLabel;
+  dlg.hidden = false;
+  const close = () => { dlg.hidden = true; ok.onclick = null; };
+  ok.onclick = () => { close(); onOk(); };
+  $('#confirm-cancel').onclick = close;
+}
 
 buildExerciseButtons();
 renderPanel();
