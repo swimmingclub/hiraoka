@@ -325,12 +325,14 @@ function updateSheetPreview() {
   const sets = clampInt(setsInput.value, 1, 20);
   const f = entryFactor({ exerciseId: ex.id, reps, sets });
   document.querySelectorAll('#presets button').forEach((b) => b.classList.toggle('on', Number(b.dataset.reps) === reps));
-  const rows = Object.entries(ex.load).sort((a, b) => b[1] - a[1])
-    .map(([m, w]) => `<span class="nw">${MUSCLES[m].name} <b>+${(w * f).toFixed(1)}</b></span>`).join('　');
+  // 数字は出さず、効き具合をバーの長さと色の濃さだけで見せる（標準3セット分で満タン）
+  const rows = Object.entries(ex.load).sort((a, b) => b[1] - a[1]).map(([m, w]) => {
+    const v = Math.min(1, (w * f) / 3);
+    return `<div class="pv-row"><span>${MUSCLES[m].name}</span><i><b style="width:${Math.max(4, v * 100)}%;opacity:${0.45 + 0.55 * v}"></b></i></div>`;
+  }).join('');
   let note = '';
-  if (reps / ex.std >= 2) note = '（2倍で頭打ち）';
-  else if (reps / ex.std <= 0.3) note = '（0.3倍が下限）';
-  $('#sheet-preview').innerHTML = `負荷は標準（${ex.std}${ex.unit}×1セット）の <b>${f.toFixed(1)}倍</b>${note}<br>${rows}`;
+  if (reps / ex.std >= 2) note = '<div class="pv-note">これ以上回数を増やしても負荷は頭打ちです</div>';
+  $('#sheet-preview').innerHTML = rows + note;
 }
 
 document.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => {

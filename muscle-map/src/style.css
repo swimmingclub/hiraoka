@@ -135,7 +135,10 @@ h2 small { color: var(--sub); font-weight: normal; font-size: 11px; margin-left:
 .presets button.on { border-color: var(--red); color: var(--text); }
 #sheet-preview::before { content: '効く筋肉'; display: block; color: var(--sub); font-size: 11px; margin-bottom: 2px; }
 #sheet-preview { margin: 12px 0 16px; padding: 10px 12px; background: #10141c; border-radius: 10px; font-size: 12px; line-height: 1.7; }
-#sheet-preview b { color: #ff8a92; }
+#sheet-preview .pv-row { display: grid; grid-template-columns: 9em 1fr; align-items: center; gap: 8px; }
+#sheet-preview .pv-row i { height: 6px; background: #232a37; border-radius: 3px; overflow: hidden; }
+#sheet-preview .pv-row b { display: block; height: 100%; background: var(--red); border-radius: 3px; transition: width .2s; }
+#sheet-preview .pv-note { color: var(--sub); font-size: 11px; margin-top: 4px; }
 .row.end { justify-content: flex-end; }
 .primary { background: var(--red); border: 0; border-radius: 10px; padding: 10px 20px; font-weight: 700; color: #fff; box-shadow: 0 0 14px rgba(255, 51, 64, .45); }
 
