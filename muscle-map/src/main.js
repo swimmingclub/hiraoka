@@ -385,8 +385,10 @@ function addEntry(exId, reps, sets) {
   const f = entryFactor({ exerciseId: exId, reps, sets });
   for (const m of Object.keys(ex.load)) display[m].pulse = Math.min(1.5, ex.load[m] * Math.sqrt(f));
 
-  const names = Object.entries(ex.load).sort((a, b) => b[1] - a[1]).map(([m]) => MUSCLES[m].name).join('・');
-  let msg = `${ex.name} ${reps}${ex.unit}×${sets}セット → ${names}`;
+  // 主に効く筋肉を最大3つ。語の途中で改行しないよう塊ごとに nowrap
+  const names = Object.entries(ex.load).sort((a, b) => b[1] - a[1]).slice(0, 3)
+    .map(([m]) => `<span class="nw">${MUSCLES[m].name}</span>`).join('・');
+  let msg = `<span class="nw">${ex.name} ${reps}${ex.unit}×${sets}セット</span><br>→ ${names}`;
   if (stacked.length) msg += `<br><b>${stacked.map((m) => MUSCLES[m].name).join('・')}</b> が重ねがけでさらに赤く！`;
   toast(msg);
 

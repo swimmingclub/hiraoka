@@ -50,6 +50,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   pointer-events: none; max-width: 86%; text-align: center; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 #toast b { color: #ff6b74; }
+#toast .nw { white-space: nowrap; }
 
 #info { position: absolute; right: 16px; top: 56px; width: 270px; background: rgba(21, 26, 35, .95); border: 1px solid var(--line);
   border-radius: 14px; padding: 14px 16px; font-size: 13px; box-shadow: 0 10px 30px rgba(0, 0, 0, .4); }
