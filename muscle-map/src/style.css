@@ -66,6 +66,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 .panel-section { padding: 14px 0; border-bottom: 1px solid var(--line); }
 .panel-section:last-child { border-bottom: 0; }
+details summary { cursor: pointer; font-size: 13px; color: var(--sub); list-style: none; display: flex; align-items: center; gap: 6px; padding: 2px 0; }
+details summary::-webkit-details-marker { display: none; }
+details summary::before { content: '▸'; font-size: 11px; transition: transform .2s; }
+details[open] summary::before { transform: rotate(90deg); }
+details.panel-section > summary { font-size: 14px; color: var(--text); font-weight: 700; }
+details[open] > summary { margin-bottom: 10px; }
+.panel-section details { margin-top: 12px; }
 h2 { font-size: 14px; margin: 0 0 10px; }
 h2 small { color: var(--sub); font-weight: normal; font-size: 11px; margin-left: 6px; }
 
@@ -83,7 +90,7 @@ h2 small { color: var(--sub); font-weight: normal; font-size: 11px; margin-left:
 .ex.pop { animation: pop .35s; }
 @keyframes pop { 40% { transform: scale(1.08); border-color: var(--red); } }
 
-#suggest { margin: 0; font-size: 13px; line-height: 1.6; color: #cdd3df; }
+#suggest { margin: 12px 0 0; font-size: 12px; line-height: 1.6; color: var(--sub); }
 #suggest b { color: #7fd1a8; }
 
 .row { display: flex; flex-wrap: wrap; gap: 6px; }

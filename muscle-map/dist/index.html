@@ -72,6 +72,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 .panel-section { padding: 14px 0; border-bottom: 1px solid var(--line); }
 .panel-section:last-child { border-bottom: 0; }
+details summary { cursor: pointer; font-size: 13px; color: var(--sub); list-style: none; display: flex; align-items: center; gap: 6px; padding: 2px 0; }
+details summary::-webkit-details-marker { display: none; }
+details summary::before { content: '▸'; font-size: 11px; transition: transform .2s; }
+details[open] summary::before { transform: rotate(90deg); }
+details.panel-section > summary { font-size: 14px; color: var(--text); font-weight: 700; }
+details[open] > summary { margin-bottom: 10px; }
+.panel-section details { margin-top: 12px; }
 h2 { font-size: 14px; margin: 0 0 10px; }
 h2 small { color: var(--sub); font-weight: normal; font-size: 11px; margin-left: 6px; }
 
@@ -89,7 +96,7 @@ h2 small { color: var(--sub); font-weight: normal; font-size: 11px; margin-left:
 .ex.pop { animation: pop .35s; }
 @keyframes pop { 40% { transform: scale(1.08); border-color: var(--red); } }
 
-#suggest { margin: 0; font-size: 13px; line-height: 1.6; color: #cdd3df; }
+#suggest { margin: 12px 0 0; font-size: 12px; line-height: 1.6; color: var(--sub); }
 #suggest b { color: #7fd1a8; }
 
 .row { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -285,8 +292,9 @@ h3.sub { font-size: 12px; color: var(--sub); font-weight: normal; margin: 16px 0
 
   <aside id="panel">
     <div class="panel-section">
-      <h2>筋トレを記録 <small>種目を選んで回数とセット数を入力</small></h2>
+      <h2>筋トレを記録</h2>
       <div id="exercises"></div>
+      <p id="suggest"></p>
     </div>
 
     <div class="panel-section">
@@ -295,37 +303,16 @@ h3.sub { font-size: 12px; color: var(--sub); font-weight: normal; margin: 16px 0
     </div>
 
     <div class="panel-section">
-      <h2>週間の履歴 <small>日付をタップするとその日の状態を表示</small></h2>
+      <h2>今週 <small>日付をタップでその日の体を表示</small></h2>
       <div id="week"></div>
       <div class="row week-actions">
         <button class="ghost" id="play">▶ 1週間を再生</button>
       </div>
-      <h3 class="sub">今週の部位バランス</h3>
-      <div id="balance"></div>
-      <p id="balance-note"></p>
-    </div>
-
-    <div class="panel-section">
-      <h2>実績 <small id="badge-count"></small></h2>
-      <div id="badges"></div>
-      <h3 class="sub">筋肉レベル <small>鍛えた量の合計で上がります</small></h3>
-      <div id="levels"></div>
-    </div>
-
-    <div class="panel-section">
-      <h2>おすすめ</h2>
-      <p id="suggest"></p>
-    </div>
-
-    <div class="panel-section">
-      <h2>時間を進める <small>回復のデモ用</small></h2>
-      <div class="row">
-        <button class="ghost" data-skip="6">+6時間</button>
-        <button class="ghost" data-skip="24">+1日</button>
-        <button class="ghost" data-skip="72">+3日</button>
-        <button class="ghost" id="now">今に戻す</button>
-      </div>
-      <label class="toggle"><input type="checkbox" id="neglect"> しばらく鍛えていない部位を青で表示</label>
+      <details>
+        <summary>部位バランス</summary>
+        <div id="balance"></div>
+        <p id="balance-note"></p>
+      </details>
     </div>
 
     <div class="panel-section">
@@ -333,9 +320,29 @@ h3.sub { font-size: 12px; color: var(--sub); font-weight: normal; margin: 16px 0
       <ul id="log"></ul>
       <div class="row">
         <button class="ghost" id="undo">1つ取り消す</button>
-        <button class="ghost danger" id="reset">全部リセット</button>
       </div>
     </div>
+
+    <details class="panel-section">
+      <summary>実績と筋肉レベル <small id="badge-count"></small></summary>
+      <div id="badges"></div>
+      <h3 class="sub">筋肉レベル <small>鍛えた量の合計で上がります</small></h3>
+      <div id="levels"></div>
+    </details>
+
+    <details class="panel-section">
+      <summary>設定・デモ</summary>
+      <label class="toggle"><input type="checkbox" id="neglect"> しばらく鍛えていない部位を青で表示</label>
+      <h3 class="sub">時間を進める（回復の確認用）</h3>
+      <div class="row">
+        <button class="ghost" data-skip="6">+6時間</button>
+        <button class="ghost" data-skip="24">+1日</button>
+        <button class="ghost" data-skip="72">+3日</button>
+        <button class="ghost" id="now">今に戻す</button>
+      </div>
+      <h3 class="sub">データ</h3>
+      <button class="ghost danger" id="reset">全部リセット</button>
+    </details>
   </aside>
 </div>
 <div id="sheet" class="overlay" hidden>
