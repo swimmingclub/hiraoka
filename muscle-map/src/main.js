@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -46,7 +47,10 @@ controls.minPolarAngle = Math.PI * 0.25;
 controls.maxPolarAngle = Math.PI * 0.62;
 controls.rotateSpeed = 0.8;
 
-scene.add(new THREE.HemisphereLight(0xb9c6ff, 0x1a1410, 0.9));
+// 室内の映り込み（環境光）で、筋肉の表面にしっとりしたツヤを出す
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.18;
+scene.add(new THREE.HemisphereLight(0xb9c6ff, 0x1a1410, 0.5));
 const key = new THREE.DirectionalLight(0xffffff, 1.35);
 key.position.set(1.5, 3, 2.5);
 scene.add(key);
@@ -91,7 +95,7 @@ $('#credit').textContent = ATTRIBUTION;
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.4, 0.35, 0.7);
+const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.4, 0.35, 0.9);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
@@ -114,7 +118,7 @@ new ResizeObserver(resize).observe(canvas);
 
 // ------------------------------------------------------------------ 色
 const COLOR_STOPS = [
-  [0.0, new THREE.Color(0x8c8682)],
+  [0.0, new THREE.Color(0x857270)],
   [0.3, new THREE.Color(0xae6f6a)],
   [0.9, new THREE.Color(0xb8262a)],
   [1.8, new THREE.Color(0xd81c1c)],

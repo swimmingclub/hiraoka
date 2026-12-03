@@ -36,7 +36,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #loading[hidden] { display: none; }
 #credit { position: absolute; right: 12px; bottom: 8px; font-size: 10px; color: #5d6576; max-width: 50%; text-align: right; pointer-events: none; }
 #legend .bar { height: 8px; border-radius: 4px;
-  background: linear-gradient(90deg, #8c8682 0%, #b47a76 20%, #d8232e 45%, #ff2b2b 75%, #ff7a5a 100%);
+  background: linear-gradient(90deg, #857270 0%, #b47a76 20%, #d8232e 45%, #ff2b2b 75%, #ff7a5a 100%);
   box-shadow: 0 0 10px rgba(255, 40, 40, .35); }
 #legend .labels { display: flex; justify-content: space-between; margin-top: 4px; white-space: nowrap; gap: 6px; }
 

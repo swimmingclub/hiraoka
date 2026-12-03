@@ -21,11 +21,15 @@ export function createBody() {
   const muscleMeshes = {};
   const muscleMaterials = {};
   for (const id of Object.keys(MUSCLES)) {
-    muscleMaterials[id] = new THREE.MeshStandardMaterial({ color: 0x8c8682, roughness: 0.55, metalness: 0.0 });
+    muscleMaterials[id] = new THREE.MeshPhysicalMaterial({
+      color: 0x857270, roughness: 0.5, metalness: 0,
+      clearcoat: 0.3, clearcoatRoughness: 0.55, // 筋膜のうっすらしたツヤ
+      sheen: 0.25, sheenColor: 0xffc8c0, sheenRoughness: 0.6,
+    });
     muscleMeshes[id] = [];
   }
-  const contextMat = new THREE.MeshStandardMaterial({ color: 0x5b5654, roughness: 0.65 });
-  const boneMat = new THREE.MeshStandardMaterial({ color: 0xcfc6b6, roughness: 0.7 });
+  const contextMat = new THREE.MeshPhysicalMaterial({ color: 0x5f504d, roughness: 0.55, clearcoat: 0.2, clearcoatRoughness: 0.6, sheen: 0.3, sheenColor: 0xd8a8a0 });
+  const boneMat = new THREE.MeshStandardMaterial({ color: 0xbdb2a0, roughness: 0.65 });
 
   const ready = (async () => {
     await MeshoptDecoder.ready;
