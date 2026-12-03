@@ -8,9 +8,12 @@ export const NEGLECT_DAYS = 5;
 export function loadState() {
   try {
     const s = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (s && Array.isArray(s.log)) return { log: s.log, offsetMs: s.offsetMs || 0, showNeglect: !!s.showNeglect, lastInput: s.lastInput || {} };
+    if (s && Array.isArray(s.log)) {
+      return { log: s.log, offsetMs: s.offsetMs || 0, showNeglect: !!s.showNeglect, lastInput: s.lastInput || {},
+        badges: s.badges || {}, missionDays: s.missionDays || {} };
+    }
   } catch (_) { /* ignore */ }
-  return { log: [], offsetMs: 0, showNeglect: false, lastInput: {} };
+  return { log: [], offsetMs: 0, showNeglect: false, lastInput: {}, badges: {}, missionDays: {} };
 }
 
 export function saveState(state) {

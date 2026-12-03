@@ -14,6 +14,11 @@
       <div class="brand">MUSCLE <span>GLOW</span></div>
       <div id="clock" title="デモ用の時間"></div>
     </header>
+    <div id="player">
+      <div class="p-top"><span class="p-lv">Lv.<b id="p-lv">1</b></span><span id="p-title"></span><span id="p-streak"></span></div>
+      <div class="p-xp"><div id="p-xp"></div></div>
+      <div id="p-next"></div>
+    </div>
     <div id="viewbtns">
       <button data-view="front" class="chip active">正面</button>
       <button data-view="back" class="chip">背面</button>
@@ -31,6 +36,7 @@
     <div id="info" hidden>
       <button class="close" aria-label="閉じる">×</button>
       <h3 id="info-name"></h3>
+      <div id="info-level"></div>
       <div id="info-meter"><div></div></div>
       <p id="info-status"></p>
       <ul id="info-list"></ul>
@@ -44,6 +50,11 @@
     </div>
 
     <div class="panel-section">
+      <h2>今日のミッション <small id="mission-state"></small></h2>
+      <ul id="missions"></ul>
+    </div>
+
+    <div class="panel-section">
       <h2>週間の履歴 <small>日付をタップするとその日の状態を表示</small></h2>
       <div id="week"></div>
       <div class="row week-actions">
@@ -52,6 +63,13 @@
       <h3 class="sub">今週の部位バランス</h3>
       <div id="balance"></div>
       <p id="balance-note"></p>
+    </div>
+
+    <div class="panel-section">
+      <h2>実績 <small id="badge-count"></small></h2>
+      <div id="badges"></div>
+      <h3 class="sub">筋肉レベル <small>鍛えるほど筋肉が大きくなります</small></h3>
+      <div id="levels"></div>
     </div>
 
     <div class="panel-section">
@@ -80,6 +98,8 @@
     </div>
   </aside>
 </div>
+<div id="celebrate" aria-live="polite"></div>
+<div id="confetti"></div>
 <div id="sheet" class="overlay" hidden>
   <div class="box" role="dialog" aria-labelledby="sheet-title">
     <h3 id="sheet-title"></h3>

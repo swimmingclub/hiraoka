@@ -6,6 +6,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { MUSCLES, REGIONS, REGION_COLORS, EXERCISES, EXERCISE_BY_ID, entryFactor } from './data.js';
 import { loadState, saveState, computeLoads, isNeglected, weeklyStats, startOfDay } from './state.js';
+import { gameSnapshot, muscleXP, muscleLevel, nextTitle, BADGES } from './game.js';
 import { createBody } from './body.js';
 
 const $ = (s) => document.querySelector(s);
@@ -17,6 +18,8 @@ const now = () => Date.now() + state.offsetMs;
 let viewAt = null; // 履歴表示中はその時刻、通常は null
 const viewTime = () => viewAt ?? now();
 let loads = computeLoads(state.log, viewTime());
+let game = null; // ゲーム情報（computeGame で更新）
+let viewLevels = null;
 let selected = null;
 let hovered = null;
 
@@ -82,7 +85,7 @@ scene.add(rim);
 
 const body = createBody();
 scene.add(body.root);
-const pickables = Object.values(body.muscleMeshes).flat();
+for (const mesh of Object.values(body.muscleMeshes).flat()) mesh.userData.baseScale = mesh.scale.clone();
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
@@ -117,6 +120,7 @@ const COLOR_STOPS = [
 ];
 const EMISSIVE_RED = new THREE.Color(0xff1414);
 const NEGLECT_BLUE = new THREE.Color(0x3566d6);
+const GOLD = new THREE.Color(0xffc23c);
 const tmp = new THREE.Color();
 
 function colorFor(v, out) {
@@ -130,7 +134,7 @@ function colorFor(v, out) {
 }
 
 // 表示値は目標値へなめらかに近づける。pulse は記録直後のフラッシュ。
-const display = Object.fromEntries(Object.keys(MUSCLES).map((id) => [id, { v: loads[id].value, pulse: 0, blue: 0 }]));
+const display = Object.fromEntries(Object.keys(MUSCLES).map((id) => [id, { v: loads[id].value, pulse: 0, blue: 0, gold: 0, scale: 1 }]));
 
 function updateMaterials(dt) {
   const t = viewTime();
@@ -139,6 +143,12 @@ function updateMaterials(dt) {
     const d = display[id];
     d.v += (loads[id].value - d.v) * k;
     d.pulse = Math.max(0, d.pulse - dt * 0.9);
+    d.gold = Math.max(0, d.gold - dt * 0.6);
+    // レベルが上がるほど筋肉が大きくなる（最大 +30%）
+    const lv = viewLevels ? viewLevels[id].lv : 1;
+    const wantScale = 1 + Math.min(0.3, (lv - 1) * 0.035);
+    d.scale += (wantScale - d.scale) * (1 - Math.exp(-dt * 3));
+    for (const mesh of body.muscleMeshes[id]) mesh.scale.copy(mesh.userData.baseScale).multiplyScalar(d.scale);
     const wantBlue = state.showNeglect && isNeglected(loads[id], t) ? 1 : 0;
     d.blue += (wantBlue - d.blue) * k;
 
@@ -153,6 +163,10 @@ function updateMaterials(dt) {
       tmp.copy(NEGLECT_BLUE);
       mat.emissive.lerp(tmp, d.blue);
       mat.emissiveIntensity = Math.max(mat.emissiveIntensity, d.blue * 0.35);
+    }
+    if (d.gold > 0.01) {
+      mat.emissive.lerp(GOLD, d.gold);
+      mat.emissiveIntensity = Math.max(mat.emissiveIntensity, d.gold * 1.8);
     }
     if (id === hovered || id === selected) {
       mat.color.offsetHSL(0, 0, id === selected ? 0.12 : 0.07);
@@ -342,8 +356,11 @@ function addEntry(exId, reps, sets) {
   stopPlay();
   viewAt = null;
   const before = computeLoads(state.log, now());
+  const gameBefore = game;
   state.log.push({ exerciseId: exId, time: now(), reps, sets });
   state.lastInput[exId] = { reps, sets };
+  refresh();
+  celebrateChanges(gameBefore, game, storeBadges());
   commit();
 
   // 別の種目ですでに負荷がかかっていた筋肉 = 重ねがけ
@@ -378,6 +395,8 @@ function commit() {
 }
 function refresh() {
   loads = computeLoads(state.log, viewTime());
+  game = computeGame();
+  viewLevels = computeViewLevels();
   renderPanel();
   renderInfo();
 }
@@ -511,6 +530,7 @@ function renderPanel() {
 
   renderWeek(t);
   renderSuggest(t);
+  renderGame();
   $('#neglect').checked = state.showNeglect;
 }
 
@@ -554,6 +574,8 @@ function renderInfo() {
   const l = loads[selected];
   const t = viewTime();
   $('#info-name').textContent = m.name;
+  const lv = viewLevels[selected];
+  $('#info-level').innerHTML = `<span>Lv.${lv.lv}</span><span>次のLvまで ${(lv.next - lv.xp).toFixed(1)} XP</span>`;
   $('#info-meter div').style.width = `${Math.min(100, (l.value / 2) * 100)}%`;
   let status;
   if (l.value < 0.02) {
@@ -604,8 +626,10 @@ $('#undo').addEventListener('click', () => {
   commit();
 });
 $('#reset').addEventListener('click', () => {
-  askConfirm('記録をすべて削除します。よろしいですか？', '削除する', () => {
+  askConfirm('記録・レベル・実績をすべて削除します。よろしいですか？', '削除する', () => {
     state.log = [];
+    state.badges = {};
+    state.missionDays = {};
     viewAt = null;
     state.offsetMs = 0;
     commit();
@@ -624,7 +648,165 @@ function askConfirm(message, okLabel, onOk) {
   $('#confirm-cancel').onclick = close;
 }
 
+
+// ------------------------------------------------------------------ ゲーム要素
+function computeGame() {
+  const t = now();
+  const live = viewAt === null ? loads : computeLoads(state.log, t);
+  return gameSnapshot(state.log, t, live, weeklyStats(state.log, t));
+}
+// 3Dで表示する筋肉レベル（履歴表示中はその時点のレベル）
+function computeViewLevels() {
+  if (viewAt === null) return game.levels;
+  const xp = muscleXP(state.log, viewAt);
+  return Object.fromEntries(Object.entries(xp).map(([id, v]) => [id, muscleLevel(v)]));
+}
+// 新しく取った実績を保存（取り消しても実績は消えない）
+function storeBadges() {
+  const fresh = [];
+  for (const id of game.earned) {
+    if (!state.badges[id]) { state.badges[id] = now(); fresh.push(id); }
+  }
+  return fresh;
+}
+
+// 記録の前後を比べて、お祝いを出す
+function celebrateChanges(before, after, freshBadges) {
+  const items = [];
+  const ups = Object.keys(MUSCLES).filter((m) => after.levels[m].lv > before.levels[m].lv);
+  for (const m of ups) display[m].gold = 1;
+  if (ups.length) {
+    items.push({
+      big: '💪', t1: 'LEVEL UP',
+      t2: ups.map((m) => `${MUSCLES[m].name} Lv.${after.levels[m].lv}`).join('・'),
+      t3: '筋肉がひと回り大きくなりました',
+    });
+  }
+  if (after.player.lv > before.player.lv) {
+    const changed = after.title !== before.title;
+    items.push({
+      big: '⭐', t1: 'PLAYER LEVEL UP', t2: `Lv.${after.player.lv} ${after.title}`,
+      t3: changed ? `称号「${after.title}」を手に入れた！` : 'この調子で続けよう',
+    });
+  }
+  const dayKey = String(startOfDay(now()));
+  if (after.missionsDone && !state.missionDays[dayKey]) {
+    state.missionDays[dayKey] = true;
+    items.push({ big: '✅', t1: 'MISSION COMPLETE', t2: '今日のミッションを全部達成！', t3: 'えらい！明日もまた来てね' });
+  }
+  for (const id of freshBadges) {
+    const b = BADGES.find((x) => x.id === id);
+    items.push({ big: b.icon, t1: '実績解除', t2: b.name, t3: b.desc });
+  }
+  if (items.length) celebrate(items);
+}
+
+const celebrateQueue = [];
+let celebrating = false;
+function celebrate(items) {
+  celebrateQueue.push(...items);
+  if (!celebrating) nextCelebration();
+}
+function nextCelebration() {
+  const el = $('#celebrate');
+  const item = celebrateQueue.shift();
+  if (!item) { celebrating = false; return; }
+  celebrating = true;
+  el.innerHTML = '';
+  for (const [cls, text] of [['big', item.big], ['t1', item.t1], ['t2', item.t2], ['t3', item.t3]]) {
+    const d = document.createElement('div');
+    d.className = cls;
+    d.textContent = text;
+    el.appendChild(d);
+  }
+  el.classList.add('show');
+  confetti();
+  setTimeout(() => {
+    el.classList.remove('show');
+    setTimeout(nextCelebration, 350);
+  }, 2100);
+}
+function confetti() {
+  const wrap = $('#confetti');
+  const colors = ['#ff3340', '#ffd166', '#69db7c', '#4dabf7', '#b197fc', '#ffa94d'];
+  for (let i = 0; i < 60; i++) {
+    const c = document.createElement('i');
+    c.style.left = `${Math.random() * 100}%`;
+    c.style.background = colors[i % colors.length];
+    c.style.animationDuration = `${1.6 + Math.random() * 1.6}s`;
+    c.style.animationDelay = `${Math.random() * 0.3}s`;
+    c.style.transform = `rotate(${Math.random() * 360}deg)`;
+    wrap.appendChild(c);
+    setTimeout(() => c.remove(), 3600);
+  }
+}
+
+let badgeDetail = null;
+function renderGame() {
+  const g = game;
+  // プレイヤー
+  $('#p-lv').textContent = g.player.lv;
+  $('#p-title').textContent = g.title;
+  $('#p-xp').style.width = `${Math.round(g.player.progress * 100)}%`;
+  const nt = nextTitle(g.player.lv);
+  $('#p-next').innerHTML = `次のLvまで ${(g.player.next - g.player.xp).toFixed(1)} XP` + (nt ? `<span class="nt"> ・ Lv.${nt[0]}で新称号</span>` : '');
+  const st = $('#p-streak');
+  st.textContent = g.streak.days ? `🔥 ${g.streak.days}日連続` : '';
+  st.classList.toggle('cold', !g.streak.days);
+  if (g.streak.days && !g.streak.today) st.textContent += '（今日まだ）';
+
+  // ミッション
+  const done = g.missions.filter((m) => m.cur >= m.goal).length;
+  const ms = $('#mission-state');
+  ms.textContent = `${done}/${g.missions.length} 達成`;
+  ms.classList.toggle('all', done === g.missions.length);
+  $('#missions').innerHTML = g.missions.map((m) => {
+    const ok = m.cur >= m.goal;
+    return `<li class="${ok ? 'done' : ''}"><span class="chk">${ok ? '✓' : ''}</span><span class="lbl">${m.label}</span>
+      <span class="cnt">${Math.min(m.cur, m.goal)}/${m.goal}</span><span class="bar"><i style="width:${Math.min(100, (m.cur / m.goal) * 100)}%"></i></span>
+      ${m.hint && !ok ? `<span class="hint">例：${m.hint}</span>` : ''}</li>`;
+  }).join('');
+
+  // 実績
+  const earnedCount = BADGES.filter((b) => state.badges[b.id]).length;
+  $('#badge-count').textContent = `${earnedCount}/${BADGES.length}`;
+  const recent = now() - 10 * 60 * 1000;
+  $('#badges').innerHTML = BADGES.map((b) => {
+    const at = state.badges[b.id];
+    const cls = at ? (at > recent ? 'badge new' : 'badge') : 'badge locked';
+    return `<button class="${cls}" data-id="${b.id}" title="${b.name}：${b.desc}">${b.icon}</button>`;
+  }).join('') + '';
+  let det = $('#badge-detail');
+  if (!det) {
+    det = document.createElement('p');
+    det.id = 'badge-detail';
+    $('#badges').after(det);
+  }
+  const showBadge = BADGES.find((b) => b.id === badgeDetail);
+  if (showBadge) {
+    const at = state.badges[showBadge.id];
+    det.innerHTML = `${showBadge.icon} <b>${showBadge.name}</b>：${showBadge.desc}${at ? `（${fmtDate(at)} 達成）` : '（未達成）'}`;
+  } else {
+    det.textContent = 'バッジをタップすると条件が見られます';
+  }
+
+  // 筋肉レベル（レベルが高い順）
+  $('#levels').innerHTML = Object.entries(g.levels).sort((a, b) => b[1].xp - a[1].xp).map(([id, l]) =>
+    `<div class="lvrow"><span class="nm">${MUSCLES[id].name.replace(/（.*）/, '')}</span><span class="lv">Lv.${l.lv}</span>
+     <span class="lb"><i style="width:${Math.round(l.progress * 100)}%"></i></span></div>`).join('');
+}
+$('#badges').addEventListener('click', (e) => {
+  const b = e.target.closest('.badge');
+  if (!b) return;
+  badgeDetail = b.dataset.id;
+  renderGame();
+});
+
 buildExerciseButtons();
+game = computeGame();
+viewLevels = computeViewLevels();
+storeBadges(); // 既存の記録で取れている実績は静かに登録
+saveState(state);
 renderPanel();
 if (state.log.length) $('#hint').classList.add('hide');
 
