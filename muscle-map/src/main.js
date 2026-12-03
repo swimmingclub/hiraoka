@@ -163,7 +163,7 @@ function updateMaterials(dt) {
     }
     if (d.gold > 0.01) {
       mat.emissive.lerp(GOLD, d.gold);
-      mat.emissiveIntensity = Math.max(mat.emissiveIntensity, d.gold * 1.8);
+      mat.emissiveIntensity = Math.max(mat.emissiveIntensity, d.gold * 0.6);
     }
     if (id === hovered || id === selected) {
       mat.color.offsetHSL(0, 0, id === selected ? 0.12 : 0.07);
@@ -674,7 +674,7 @@ function celebrateChanges(before, after, freshBadges) {
   for (const m of ups) display[m].gold = 1;
   if (ups.length) {
     items.push({
-      big: '💪', t1: 'LEVEL UP',
+      big: '💪', t1: 'レベルアップ',
       t2: ups.map((m) => `${MUSCLES[m].name} Lv.${after.levels[m].lv}`).join('・'),
       t3: '積み重ねが形になってきました',
     });
@@ -682,18 +682,18 @@ function celebrateChanges(before, after, freshBadges) {
   if (after.player.lv > before.player.lv) {
     const changed = after.title !== before.title;
     items.push({
-      big: '⭐', t1: 'PLAYER LEVEL UP', t2: `Lv.${after.player.lv} ${after.title}`,
+      big: '⭐', t1: changed ? '新しい称号' : 'レベルアップ', t2: `Lv.${after.player.lv} ${after.title}`,
       t3: changed ? `称号「${after.title}」を手に入れた！` : 'この調子で続けよう',
     });
   }
   const dayKey = String(startOfDay(now()));
   if (after.missionsDone && !state.missionDays[dayKey]) {
     state.missionDays[dayKey] = true;
-    items.push({ big: '✅', t1: 'MISSION COMPLETE', t2: '今日のミッションを全部達成！', t3: 'えらい！明日もまた来てね' });
+    items.push({ big: '✅', t1: 'ミッション', t2: '今日のミッション達成' });
   }
   for (const id of freshBadges) {
     const b = BADGES.find((x) => x.id === id);
-    items.push({ big: b.icon, t1: '実績解除', t2: b.name, t3: b.desc });
+    items.push({ big: b.icon, t1: '実績', t2: b.name });
   }
   if (items.length) celebrate(items);
 }
@@ -710,32 +710,17 @@ function nextCelebration() {
   if (!item) { celebrating = false; return; }
   celebrating = true;
   el.innerHTML = '';
-  for (const [cls, text] of [['big', item.big], ['t1', item.t1], ['t2', item.t2], ['t3', item.t3]]) {
-    const d = document.createElement('div');
+  for (const [cls, text] of [['big', item.big], ['t2', item.t2], ['t1', item.t1]]) {
+    const d = document.createElement('span');
     d.className = cls;
     d.textContent = text;
     el.appendChild(d);
   }
   el.classList.add('show');
-  confetti();
   setTimeout(() => {
     el.classList.remove('show');
-    setTimeout(nextCelebration, 350);
-  }, 2100);
-}
-function confetti() {
-  const wrap = $('#confetti');
-  const colors = ['#ff3340', '#ffd166', '#69db7c', '#4dabf7', '#b197fc', '#ffa94d'];
-  for (let i = 0; i < 60; i++) {
-    const c = document.createElement('i');
-    c.style.left = `${Math.random() * 100}%`;
-    c.style.background = colors[i % colors.length];
-    c.style.animationDuration = `${1.6 + Math.random() * 1.6}s`;
-    c.style.animationDelay = `${Math.random() * 0.3}s`;
-    c.style.transform = `rotate(${Math.random() * 360}deg)`;
-    wrap.appendChild(c);
-    setTimeout(() => c.remove(), 3600);
-  }
+    setTimeout(nextCelebration, 300);
+  }, 1800);
 }
 
 let badgeDetail = null;

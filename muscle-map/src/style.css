@@ -188,18 +188,13 @@ h3.sub { font-size: 12px; color: var(--sub); font-weight: normal; margin: 16px 0
 #info-level { display: flex; justify-content: space-between; font-size: 12px; color: #ffd166; margin: -2px 0 8px; }
 #info-level span:last-child { color: var(--sub); }
 
-#celebrate { position: fixed; left: 50%; top: 22%; transform: translate(-50%, -20px) scale(.9); opacity: 0; pointer-events: none; z-index: 20;
-  background: linear-gradient(180deg, #2a2210, #1a150a); border: 1px solid #b8902c; border-radius: 16px; padding: 14px 22px; text-align: center;
-  box-shadow: 0 0 40px rgba(255, 196, 60, .35); transition: all .35s cubic-bezier(.2, 1.4, .4, 1); min-width: 240px; }
-#celebrate.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
-#celebrate .big { font-size: 30px; }
-#celebrate .t1 { font-size: 11px; color: #ffd166; letter-spacing: .1em; margin-top: 2px; }
-#celebrate .t2 { font-size: 17px; font-weight: 800; margin-top: 4px; }
-#celebrate .t3 { font-size: 12px; color: #d9c79a; margin-top: 4px; }
-#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 19; overflow: hidden; }
-#confetti i { position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px; animation: fall linear forwards; }
-@keyframes fall { to { transform: translateY(105vh) rotate(720deg); opacity: .6; } }
-@media (prefers-reduced-motion: reduce) { #confetti { display: none; } #celebrate { transition: opacity .2s; } }
+#celebrate { position: absolute; left: 50%; top: 60px; transform: translate(-50%, -8px); opacity: 0; pointer-events: none; z-index: 20;
+  display: flex; align-items: center; gap: 8px; background: rgba(21, 26, 35, .96); border: 1px solid #4a4128; border-radius: 999px;
+  padding: 7px 16px; font-size: 13px; white-space: nowrap; transition: opacity .25s, transform .25s; }
+#celebrate.show { opacity: 1; transform: translate(-50%, 0); }
+#celebrate .t2 { font-weight: 700; }
+#celebrate .t1 { font-size: 11px; color: #d8c27a; }
+@media (prefers-reduced-motion: reduce) { #celebrate { transition: opacity .2s; } }
 
 @media (max-width: 860px) {
   #history-banner { top: 152px; font-size: 12px; }
