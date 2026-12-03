@@ -2,8 +2,11 @@
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 
+// 解剖モデル（tools/build-model.mjs で作成）を base64 で埋め込み、1ファイルで動くようにする
+const glb = readFileSync('assets/body.glb').toString('base64');
 const js = await build({
   entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'iife', write: false, target: 'es2020',
+  define: { __BODY_GLB__: JSON.stringify(glb) },
 });
 const code = js.outputFiles[0].text.replace(/<\/script/g, '<\\/script');
 const css = readFileSync('src/style.css', 'utf8');

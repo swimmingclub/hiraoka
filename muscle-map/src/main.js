@@ -7,7 +7,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { MUSCLES, REGIONS, REGION_COLORS, EXERCISES, EXERCISE_BY_ID, entryFactor } from './data.js';
 import { loadState, saveState, computeLoads, isNeglected, weeklyStats, startOfDay } from './state.js';
 import { gameSnapshot, muscleXP, muscleLevel, nextTitle, BADGES } from './game.js';
-import { createBody } from './body.js';
+import { createBody, ATTRIBUTION } from './body.js';
 
 const $ = (s) => document.querySelector(s);
 const HOUR = 3600 * 1000;
@@ -85,7 +85,9 @@ scene.add(rim);
 
 const body = createBody();
 scene.add(body.root);
-for (const mesh of Object.values(body.muscleMeshes).flat()) mesh.userData.baseScale = mesh.scale.clone();
+body.ready.then(() => { $('#loading').hidden = true; })
+  .catch((e) => { $('#loading').textContent = `モデルを読み込めませんでした: ${e.message}`; });
+$('#credit').textContent = ATTRIBUTION;
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
@@ -112,8 +114,8 @@ new ResizeObserver(resize).observe(canvas);
 
 // ------------------------------------------------------------------ 色
 const COLOR_STOPS = [
-  [0.0, new THREE.Color(0x58627a)],
-  [0.3, new THREE.Color(0xb8606e)],
+  [0.0, new THREE.Color(0x8c8682)],
+  [0.3, new THREE.Color(0xb47a76)],
   [0.9, new THREE.Color(0xd8232e)],
   [1.8, new THREE.Color(0xff2b2b)],
   [3.0, new THREE.Color(0xff5a46)],
@@ -144,11 +146,6 @@ function updateMaterials(dt) {
     d.v += (loads[id].value - d.v) * k;
     d.pulse = Math.max(0, d.pulse - dt * 0.9);
     d.gold = Math.max(0, d.gold - dt * 0.6);
-    // レベルが上がるほど筋肉が大きくなる（最大 +30%）
-    const lv = viewLevels ? viewLevels[id].lv : 1;
-    const wantScale = 1 + Math.min(0.3, (lv - 1) * 0.035);
-    d.scale += (wantScale - d.scale) * (1 - Math.exp(-dt * 3));
-    for (const mesh of body.muscleMeshes[id]) mesh.scale.copy(mesh.userData.baseScale).multiplyScalar(d.scale);
     const wantBlue = state.showNeglect && isNeglected(loads[id], t) ? 1 : 0;
     d.blue += (wantBlue - d.blue) * k;
 
@@ -679,7 +676,7 @@ function celebrateChanges(before, after, freshBadges) {
     items.push({
       big: '💪', t1: 'LEVEL UP',
       t2: ups.map((m) => `${MUSCLES[m].name} Lv.${after.levels[m].lv}`).join('・'),
-      t3: '筋肉がひと回り大きくなりました',
+      t3: '積み重ねが形になってきました',
     });
   }
   if (after.player.lv > before.player.lv) {
