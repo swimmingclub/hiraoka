@@ -47,7 +47,7 @@ controls.maxPolarAngle = Math.PI * 0.62;
 controls.rotateSpeed = 0.8;
 
 scene.add(new THREE.HemisphereLight(0xb9c6ff, 0x1a1410, 0.9));
-const key = new THREE.DirectionalLight(0xffffff, 1.6);
+const key = new THREE.DirectionalLight(0xffffff, 1.35);
 key.position.set(1.5, 3, 2.5);
 scene.add(key);
 const back = new THREE.DirectionalLight(0xffffff, 1.0);
@@ -91,7 +91,7 @@ $('#credit').textContent = ATTRIBUTION;
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.75, 0.45, 0.45);
+const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.4, 0.35, 0.7);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
@@ -115,10 +115,10 @@ new ResizeObserver(resize).observe(canvas);
 // ------------------------------------------------------------------ 色
 const COLOR_STOPS = [
   [0.0, new THREE.Color(0x8c8682)],
-  [0.3, new THREE.Color(0xb47a76)],
-  [0.9, new THREE.Color(0xd8232e)],
-  [1.8, new THREE.Color(0xff2b2b)],
-  [3.0, new THREE.Color(0xff5a46)],
+  [0.3, new THREE.Color(0xae6f6a)],
+  [0.9, new THREE.Color(0xb8262a)],
+  [1.8, new THREE.Color(0xd81c1c)],
+  [3.0, new THREE.Color(0xf0281e)],
 ];
 const EMISSIVE_RED = new THREE.Color(0xff1414);
 const NEGLECT_BLUE = new THREE.Color(0x3566d6);
@@ -151,8 +151,8 @@ function updateMaterials(dt) {
 
     const v = d.v;
     colorFor(v, mat.color);
-    let e = Math.max(0, (v - 0.4) * 0.6);
-    e = Math.min(e, 1.5) + d.pulse * 1.6;
+    let e = Math.max(0, (v - 0.8) * 0.3);
+    e = Math.min(e, 0.7) + d.pulse * 0.9;
     mat.emissive.copy(EMISSIVE_RED);
     mat.emissiveIntensity = e;
     if (d.blue > 0.01) {
