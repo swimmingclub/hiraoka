@@ -244,7 +244,7 @@ function fmtAgo(ms) {
   const h = ms / HOUR;
   if (h < 1 / 60) return 'たった今';
   if (h < 1) return `${Math.round(h * 60)}分前`;
-  if (h < 48) return `${Math.round(h)}時間前`;
+  if (h < 24) return `${Math.round(h)}時間前`;
   return `${Math.round(h / 24)}日前`;
 }
 function fmtHoursLeft(h) {
@@ -283,8 +283,20 @@ const setsInput = $('#sets');
 const repStep = (ex) => (ex.unit === '秒' ? 5 : 1);
 const clampInt = (v, lo, hi) => Math.min(hi, Math.max(lo, Math.round(Number(v) || lo)));
 
+// 種目の前回の記録と自己ベスト（1セットの最多回数）
+function exerciseHistory(exId, t = now()) {
+  const past = state.log.filter((e) => e.exerciseId === exId && e.time <= t && e.reps != null);
+  const last = past.reduce((a, e) => (!a || e.time > a.time ? e : a), null);
+  const best = past.reduce((m, e) => Math.max(m, e.reps), 0);
+  return { last, best };
+}
+
 function openSheet(exId) {
   const ex = EXERCISE_BY_ID[exId];
+  const hist = exerciseHistory(exId);
+  $('#sheet-history').innerHTML = hist.last
+    ? `前回 ${hist.last.reps}${ex.unit}×${hist.last.sets ?? 1}セット（${fmtAgo(now() - hist.last.time)}）・自己ベスト <b>${hist.best}${ex.unit}</b>`
+    : 'はじめての記録です';
   const last = state.lastInput[exId] || { reps: ex.std, sets: 1 };
   sheet.exId = exId;
   $('#sheet-title').textContent = `${ex.icon} ${ex.name}`;
@@ -354,9 +366,11 @@ function addEntry(exId, reps, sets) {
   viewAt = null;
   const before = computeLoads(state.log, now());
   const gameBefore = game;
+  const prevBest = exerciseHistory(exId).best;
   state.log.push({ exerciseId: exId, time: now(), reps, sets });
   state.lastInput[exId] = { reps, sets };
   refresh();
+  if (prevBest > 0 && reps > prevBest) celebrate([{ big: '🏅', t1: '自己ベスト', t2: `${ex.name} ${reps}${ex.unit}` }]);
   celebrateChanges(gameBefore, game, storeBadges());
   commit();
 
