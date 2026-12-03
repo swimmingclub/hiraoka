@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MUSCLE GLOW - 鍛えた筋肉が光る筋トレマップ</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<div id="app">
+  <section id="stage">
+    <canvas id="c"></canvas>
+    <header id="topbar">
+      <div class="brand">MUSCLE <span>GLOW</span></div>
+      <div id="clock" title="デモ用の時間"></div>
+    </header>
+    <div id="viewbtns">
+      <button data-view="front" class="chip active">正面</button>
+      <button data-view="back" class="chip">背面</button>
+    </div>
+    <div id="legend">
+      <div class="bar"></div>
+      <div class="labels"><span>回復済み</span><span>効いてる</span><span>超・効いてる</span></div>
+    </div>
+    <div id="hint">下のボタンを押して筋トレを記録しよう。<br>同じ筋肉を別の種目で鍛えるほど、赤く強く光ります。</div>
+    <div id="toast"></div>
+    <div id="info" hidden>
+      <button class="close" aria-label="閉じる">×</button>
+      <h3 id="info-name"></h3>
+      <div id="info-meter"><div></div></div>
+      <p id="info-status"></p>
+      <ul id="info-list"></ul>
+    </div>
+  </section>
+
+  <aside id="panel">
+    <div class="panel-section">
+      <h2>筋トレを記録 <small>1タップ = 1セット</small></h2>
+      <div id="exercises"></div>
+    </div>
+
+    <div class="panel-section">
+      <h2>おすすめ</h2>
+      <p id="suggest"></p>
+    </div>
+
+    <div class="panel-section">
+      <h2>時間を進める <small>回復のデモ用</small></h2>
+      <div class="row">
+        <button class="ghost" data-skip="6">+6時間</button>
+        <button class="ghost" data-skip="24">+1日</button>
+        <button class="ghost" data-skip="72">+3日</button>
+        <button class="ghost" id="now">今に戻す</button>
+      </div>
+      <label class="toggle"><input type="checkbox" id="neglect"> しばらく鍛えていない部位を青で表示</label>
+    </div>
+
+    <div class="panel-section">
+      <h2>記録 <small id="logcount"></small></h2>
+      <ul id="log"></ul>
+      <div class="row">
+        <button class="ghost" id="undo">1つ取り消す</button>
+        <button class="ghost danger" id="reset">全部リセット</button>
+      </div>
+    </div>
+  </aside>
+</div>
+<script>/*JS*/</script>
+</body>
+</html>
