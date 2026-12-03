@@ -5,7 +5,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { MUSCLES, REGIONS, REGION_COLORS, EXERCISES, EXERCISE_BY_ID, entryFactor } from './data.js';
-import { loadState, saveState, computeLoads, isNeglected, weeklyStats, startOfDay } from './state.js';
+import { loadState, saveState, computeLoads, isNeglected, weeklyStats, startOfDay, recoveryPct } from './state.js';
 import { gameSnapshot, muscleXP, muscleLevel, nextTitle, BADGES } from './game.js';
 import { createBody, ATTRIBUTION } from './body.js';
 
@@ -616,12 +616,16 @@ function renderInfo() {
   $('#info-name').textContent = m.name;
   const lv = viewLevels[selected];
   $('#info-level').innerHTML = `<span>Lv.${lv.lv}</span><span>次のLvまで ${(lv.next - lv.xp).toFixed(1)} XP</span>`;
-  $('#info-meter div').style.width = `${Math.min(100, (l.value / 2) * 100)}%`;
+  const rec = recoveryPct(l.value);
+  $('#info-rec').textContent = `${rec}%`;
+  $('#info-rec').style.color = rec >= 80 ? '#7fd1a8' : rec >= 40 ? '#ffd166' : '#ff6b74';
+  $('#info-meter div').style.width = `${rec}%`;
+  $('#info-meter div').style.background = $('#info-rec').style.color;
   let status;
   if (l.value < 0.02) {
-    status = l.lastTrained === null ? 'まだ鍛えていません' : `回復済み（最後に鍛えたのは${fmtAgo(t - l.lastTrained)}）`;
+    status = l.lastTrained === null ? 'まだ鍛えていません' : `しっかり回復（最後に鍛えたのは${fmtAgo(t - l.lastTrained)}）`;
   } else {
-    status = `負荷 ${l.value.toFixed(2)} ・ 回復まで ${fmtHoursLeft(l.hoursLeft)}`;
+    status = rec >= 80 ? `ほぼ回復・完全回復まで ${fmtHoursLeft(l.hoursLeft)}` : `回復中・完全回復まで ${fmtHoursLeft(l.hoursLeft)}`;
   }
   $('#info-status').textContent = status;
   const ul = $('#info-list');

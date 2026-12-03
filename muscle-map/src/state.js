@@ -99,3 +99,6 @@ export function weeklyStats(log, now) {
   }
   return { days, regionVolume };
 }
+
+// 回復度（%）。負荷 0 で 100%、負荷 1 で約67%、負荷 3（標準3セット直後）で約30%
+export const recoveryPct = (value) => Math.round(100 * Math.exp(-Math.max(0, value) / 2.5));

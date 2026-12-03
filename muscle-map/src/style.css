@@ -56,7 +56,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #info h3 { margin: 0 0 8px; font-size: 16px; }
 #info .close { position: absolute; right: 8px; top: 6px; background: none; border: 0; font-size: 18px; color: var(--sub); }
 #info-meter { height: 6px; background: #232a37; border-radius: 3px; overflow: hidden; }
-#info-meter div { height: 100%; background: linear-gradient(90deg, #c86a78, #ff2a2a); width: 0; transition: width .3s; }
+#info-meter div { height: 100%; width: 0; transition: width .3s, background .3s; }
+.rec-row { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 4px; color: var(--sub); }
+.rec-row b { font-size: 22px; font-variant-numeric: tabular-nums; }
 #info-status { color: var(--sub); margin: 8px 0; }
 #info-list { list-style: none; padding: 0; margin: 0; }
 #info-list li { display: flex; justify-content: space-between; padding: 4px 0; border-top: 1px dashed var(--line); }
