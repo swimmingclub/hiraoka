@@ -230,7 +230,11 @@ h3.sub { font-size: 12px; color: var(--sub); font-weight: normal; margin: 16px 0
 
 @media (max-width: 860px) {
   #history-banner { top: 152px; font-size: 12px; }
-  #rest { right: 10px; bottom: 30px; }
+  #rest { right: 10px; bottom: 8px; gap: 4px; padding: 4px 6px 4px 12px; }
+  #rest button { min-width: 32px; height: 28px; }
+  /* 休憩中はスマホでは凡例とクレジットを隠して重なりを防ぐ */
+  #stage:has(#rest:not([hidden])) #legend, #stage:has(#rest:not([hidden])) #credit { visibility: hidden; }
+  #toast { font-size: 12px; padding: 8px 12px; bottom: 54px; }
   #player { top: 44px; left: 12px; width: 150px; font-size: 11px; }
   #player .p-lv b { font-size: 15px; }
   #p-streak { font-size: 10px; }
@@ -240,7 +244,7 @@ h3.sub { font-size: 12px; color: var(--sub); font-weight: normal; margin: 16px 0
   #exercises { grid-template-columns: repeat(4, 1fr); }
   #legend { width: 180px; bottom: 10px; left: 12px; font-size: 10px; }
   #hint { bottom: 44px; font-size: 12px; }
-  #info { left: 12px; right: 12px; width: auto; top: auto; bottom: 10px; }
+  #info { left: 12px; right: 12px; width: auto; top: auto; bottom: 10px; background: #151a23; z-index: 5; }
   #viewbtns { top: 108px; left: 12px; }
 }
 @media (max-width: 420px) {
