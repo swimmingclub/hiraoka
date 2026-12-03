@@ -304,7 +304,6 @@ function openSheet(exId) {
   const last = state.lastInput[exId] || { reps: ex.std, sets: 1 };
   sheet.exId = exId;
   $('#sheet-title').textContent = `${ex.icon} ${ex.name}`;
-  $('#sheet-targets').textContent = `効く筋肉：${Object.entries(ex.load).sort((a, b) => b[1] - a[1]).map(([m]) => MUSCLES[m].name).join('・')}`;
   $('#reps-unit').textContent = ex.unit;
   $('#sheet-tip').textContent = ex.tip || '';
   repsInput.value = last.reps;

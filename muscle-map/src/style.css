@@ -115,12 +115,11 @@ h2 small { color: var(--sub); font-weight: normal; font-size: 11px; margin-left:
 
 /* 回数入力シート */
 #sheet .box { width: min(380px, 94vw); }
-#sheet h3 { margin: 0 0 4px; font-size: 18px; }
-#sheet-tip { margin: -6px 0 12px; font-size: 12px; color: var(--sub); line-height: 1.5; }
+#sheet h3 { margin: 0 0 12px; font-size: 18px; }
+#sheet-tip { margin: 0 0 12px; font-size: 12px; color: var(--sub); line-height: 1.5; }
 #sheet-tip::before { content: 'コツ：'; color: #7fd1a8; }
-#sheet-history { margin: -8px 0 12px; font-size: 12px; color: #cdd3df; }
+#sheet-history { margin: 0 0 8px; font-size: 12px; color: #cdd3df; }
 #sheet-history b { color: #ffd166; font-weight: 600; }
-#sheet-targets { margin: 0 0 14px; font-size: 12px; color: var(--sub); }
 .field { display: flex; align-items: center; justify-content: space-between; margin: 10px 0; }
 .field .label { font-size: 13px; color: var(--sub); }
 .stepper { display: flex; align-items: center; gap: 8px; font-size: 13px; }
@@ -133,6 +132,7 @@ h2 small { color: var(--sub); font-weight: normal; font-size: 11px; margin-left:
 .presets { display: flex; gap: 6px; justify-content: flex-end; margin-bottom: 6px; }
 .presets button { background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: 12px; color: var(--sub); }
 .presets button.on { border-color: var(--red); color: var(--text); }
+#sheet-preview::before { content: '効く筋肉'; display: block; color: var(--sub); font-size: 11px; margin-bottom: 2px; }
 #sheet-preview { margin: 12px 0 16px; padding: 10px 12px; background: #10141c; border-radius: 10px; font-size: 12px; line-height: 1.7; }
 #sheet-preview b { color: #ff8a92; }
 .row.end { justify-content: flex-end; }
