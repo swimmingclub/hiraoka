@@ -24,6 +24,10 @@
     </div>
     <div id="hint">下のボタンを押して筋トレを記録しよう。<br>同じ筋肉を別の種目で鍛えるほど、赤く強く光ります。</div>
     <div id="toast"></div>
+    <div id="history-banner" hidden>
+      <span id="history-label"></span>
+      <button class="chip" id="history-exit">今に戻る</button>
+    </div>
     <div id="info" hidden>
       <button class="close" aria-label="閉じる">×</button>
       <h3 id="info-name"></h3>
@@ -35,8 +39,19 @@
 
   <aside id="panel">
     <div class="panel-section">
-      <h2>筋トレを記録 <small>1タップ = 1セット</small></h2>
+      <h2>筋トレを記録 <small>種目を選んで回数とセット数を入力</small></h2>
       <div id="exercises"></div>
+    </div>
+
+    <div class="panel-section">
+      <h2>週間の履歴 <small>日付をタップするとその日の状態を表示</small></h2>
+      <div id="week"></div>
+      <div class="row week-actions">
+        <button class="ghost" id="play">▶ 1週間を再生</button>
+      </div>
+      <h3 class="sub">今週の部位バランス</h3>
+      <div id="balance"></div>
+      <p id="balance-note"></p>
     </div>
 
     <div class="panel-section">
@@ -65,7 +80,37 @@
     </div>
   </aside>
 </div>
-<div id="confirm" hidden>
+<div id="sheet" class="overlay" hidden>
+  <div class="box" role="dialog" aria-labelledby="sheet-title">
+    <h3 id="sheet-title"></h3>
+    <p id="sheet-targets"></p>
+    <div class="field">
+      <span class="label">回数</span>
+      <div class="stepper">
+        <button data-step="reps" data-dir="-1" aria-label="減らす">−</button>
+        <input id="reps" type="number" inputmode="numeric" min="1" max="999">
+        <span id="reps-unit"></span>
+        <button data-step="reps" data-dir="1" aria-label="増やす">＋</button>
+      </div>
+    </div>
+    <div class="presets" id="presets"></div>
+    <div class="field">
+      <span class="label">セット数</span>
+      <div class="stepper">
+        <button data-step="sets" data-dir="-1" aria-label="減らす">−</button>
+        <input id="sets" type="number" inputmode="numeric" min="1" max="20">
+        <span>セット</span>
+        <button data-step="sets" data-dir="1" aria-label="増やす">＋</button>
+      </div>
+    </div>
+    <div id="sheet-preview"></div>
+    <div class="row end">
+      <button class="ghost" id="sheet-cancel">キャンセル</button>
+      <button class="primary" id="sheet-ok">記録する</button>
+    </div>
+  </div>
+</div>
+<div id="confirm" class="overlay" hidden>
   <div class="box">
     <p id="confirm-msg"></p>
     <div class="row">

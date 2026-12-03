@@ -93,14 +93,61 @@ h2 small { color: var(--sub); font-weight: normal; font-size: 11px; margin-left:
 #log li.faded { opacity: .45; }
 #log .empty { color: var(--sub); }
 
-#confirm { position: fixed; inset: 0; background: rgba(0, 0, 0, .55); display: flex; align-items: center; justify-content: center; z-index: 10; }
-#confirm[hidden] { display: none; }
-#confirm .box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; width: min(340px, 90vw); }
+
+.overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, .55); display: flex; align-items: center; justify-content: center; z-index: 10; }
+.overlay[hidden] { display: none; }
+.overlay .box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; width: min(340px, 90vw); }
 #confirm p { margin: 0 0 14px; font-size: 14px; line-height: 1.6; }
 #confirm .row { justify-content: flex-end; }
 #confirm button { padding: 9px 16px; font-size: 13px; }
 
+/* 回数入力シート */
+#sheet .box { width: min(380px, 94vw); }
+#sheet h3 { margin: 0 0 4px; font-size: 18px; }
+#sheet-targets { margin: 0 0 14px; font-size: 12px; color: var(--sub); }
+.field { display: flex; align-items: center; justify-content: space-between; margin: 10px 0; }
+.field .label { font-size: 13px; color: var(--sub); }
+.stepper { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.stepper button { width: 44px; height: 44px; border-radius: 12px; background: #1c2230; border: 1px solid var(--line); font-size: 20px; }
+.stepper > span { width: 3.2em; text-align: center; white-space: nowrap; }
+#sheet-preview .nw { white-space: nowrap; }
+.stepper input { width: 64px; height: 44px; text-align: center; font-size: 20px; font-weight: 700; color: var(--text);
+  background: #0f131a; border: 1px solid var(--line); border-radius: 10px; -moz-appearance: textfield; }
+.stepper input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.presets { display: flex; gap: 6px; justify-content: flex-end; margin-bottom: 6px; }
+.presets button { background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: 12px; color: var(--sub); }
+.presets button.on { border-color: var(--red); color: var(--text); }
+#sheet-preview { margin: 12px 0 16px; padding: 10px 12px; background: #10141c; border-radius: 10px; font-size: 12px; line-height: 1.7; }
+#sheet-preview b { color: #ff8a92; }
+.row.end { justify-content: flex-end; }
+.primary { background: var(--red); border: 0; border-radius: 10px; padding: 10px 20px; font-weight: 700; color: #fff; box-shadow: 0 0 14px rgba(255, 51, 64, .45); }
+
+/* 週間の履歴 */
+#week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; align-items: end; }
+.day { background: none; border: 1px solid transparent; border-radius: 10px; padding: 6px 0 4px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.day:hover { border-color: var(--line); }
+.day.on { border-color: var(--red); background: rgba(255, 51, 64, .08); }
+.day .n { font-size: 11px; color: var(--sub); height: 14px; }
+.day .stack { width: 18px; height: 80px; display: flex; flex-direction: column-reverse; border-radius: 5px; overflow: hidden; background: #1c2230; }
+.day .stack i { display: block; width: 100%; }
+.day .d { font-size: 11px; }
+.day .w { font-size: 10px; color: var(--sub); }
+.day.today .d { color: var(--red); font-weight: 700; }
+.week-actions { margin-top: 10px; }
+h3.sub { font-size: 12px; color: var(--sub); font-weight: normal; margin: 16px 0 8px; }
+.bal { display: grid; grid-template-columns: 3em 1fr 3.2em; align-items: center; gap: 8px; font-size: 12px; margin: 5px 0; }
+.bal .track { height: 8px; background: #1c2230; border-radius: 4px; overflow: hidden; }
+.bal .fill { height: 100%; border-radius: 4px; transition: width .4s; }
+.bal .v { text-align: right; color: var(--sub); font-variant-numeric: tabular-nums; }
+#balance-note { font-size: 12px; color: #cdd3df; margin: 10px 0 0; line-height: 1.6; }
+#balance-note b { color: #ffd166; }
+
+#history-banner { position: absolute; top: 96px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
+  background: rgba(40, 32, 10, .9); border: 1px solid #6b5a26; color: #ffd166; border-radius: 999px; padding: 6px 8px 6px 16px; font-size: 13px; white-space: nowrap; }
+#history-banner[hidden] { display: none; }
+
 @media (max-width: 860px) {
+  #history-banner { top: 92px; font-size: 12px; }
   #app { grid-template-columns: 1fr; grid-template-rows: 58dvh 1fr; }
   #panel { border-left: 0; border-top: 1px solid var(--line); }
   #exercises { grid-template-columns: repeat(4, 1fr); }

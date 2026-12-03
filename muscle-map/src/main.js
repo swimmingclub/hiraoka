@@ -4,8 +4,8 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { MUSCLES, REGIONS, EXERCISES, EXERCISE_BY_ID } from './data.js';
-import { loadState, saveState, computeLoads, isNeglected } from './state.js';
+import { MUSCLES, REGIONS, REGION_COLORS, EXERCISES, EXERCISE_BY_ID, entryFactor } from './data.js';
+import { loadState, saveState, computeLoads, isNeglected, weeklyStats, startOfDay } from './state.js';
 import { createBody } from './body.js';
 
 const $ = (s) => document.querySelector(s);
@@ -14,7 +14,9 @@ const HOUR = 3600 * 1000;
 // ------------------------------------------------------------------ state
 const state = loadState();
 const now = () => Date.now() + state.offsetMs;
-let loads = computeLoads(state.log, now());
+let viewAt = null; // 履歴表示中はその時刻、通常は null
+const viewTime = () => viewAt ?? now();
+let loads = computeLoads(state.log, viewTime());
 let selected = null;
 let hovered = null;
 
@@ -131,7 +133,7 @@ function colorFor(v, out) {
 const display = Object.fromEntries(Object.keys(MUSCLES).map((id) => [id, { v: loads[id].value, pulse: 0, blue: 0 }]));
 
 function updateMaterials(dt) {
-  const t = now();
+  const t = viewTime();
   const k = 1 - Math.exp(-dt * 4);
   for (const [id, mat] of Object.entries(body.muscleMaterials)) {
     const d = display[id];
@@ -249,7 +251,7 @@ function buildExerciseButtons() {
     const targets = Object.keys(ex.load).map((m) => MUSCLES[m].name).join('・');
     b.title = `効く筋肉：${targets}`;
     b.innerHTML = `<span class="icon">${ex.icon}</span><span class="name">${ex.name}</span><span class="count"></span>`;
-    b.addEventListener('click', () => addSet(ex.id, b));
+    b.addEventListener('click', () => openSheet(ex.id));
     wrap.appendChild(b);
   }
 }
@@ -263,25 +265,103 @@ function toast(html) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
 }
 
-function addSet(exId, btn) {
+// ------------------------------------------------------------------ 回数入力シート
+const sheet = { exId: null };
+const repsInput = $('#reps');
+const setsInput = $('#sets');
+const repStep = (ex) => (ex.unit === '秒' ? 5 : 1);
+const clampInt = (v, lo, hi) => Math.min(hi, Math.max(lo, Math.round(Number(v) || lo)));
+
+function openSheet(exId) {
   const ex = EXERCISE_BY_ID[exId];
-  const before = loads;
-  state.log.push({ exerciseId: exId, time: now() });
+  const last = state.lastInput[exId] || { reps: ex.std, sets: 1 };
+  sheet.exId = exId;
+  $('#sheet-title').textContent = `${ex.icon} ${ex.name}`;
+  $('#sheet-targets').textContent = `効く筋肉：${Object.entries(ex.load).sort((a, b) => b[1] - a[1]).map(([m]) => MUSCLES[m].name).join('・')}`;
+  $('#reps-unit').textContent = ex.unit;
+  repsInput.value = last.reps;
+  setsInput.value = last.sets;
+  const step = repStep(ex);
+  const unit = ex.unit === '回' && ex.std >= 10 ? 5 : step; // プリセットはきりのいい数に
+  const presets = [...new Set([0.5, 1, 1.5, 2].map((k) => Math.max(step, Math.round((ex.std * k) / unit) * unit)))];
+  $('#presets').innerHTML = presets.map((p) => `<button data-reps="${p}">${p}${ex.unit}</button>`).join('');
+  updateSheetPreview();
+  $('#sheet').hidden = false;
+  $('#sheet-ok').focus();
+}
+function closeSheet() { $('#sheet').hidden = true; sheet.exId = null; }
+
+function updateSheetPreview() {
+  const ex = EXERCISE_BY_ID[sheet.exId];
+  if (!ex) return;
+  const reps = clampInt(repsInput.value, 1, 999);
+  const sets = clampInt(setsInput.value, 1, 20);
+  const f = entryFactor({ exerciseId: ex.id, reps, sets });
+  document.querySelectorAll('#presets button').forEach((b) => b.classList.toggle('on', Number(b.dataset.reps) === reps));
+  const rows = Object.entries(ex.load).sort((a, b) => b[1] - a[1])
+    .map(([m, w]) => `<span class="nw">${MUSCLES[m].name} <b>+${(w * f).toFixed(1)}</b></span>`).join('　');
+  let note = '';
+  if (reps / ex.std >= 2) note = '（2倍で頭打ち）';
+  else if (reps / ex.std <= 0.3) note = '（0.3倍が下限）';
+  $('#sheet-preview').innerHTML = `負荷は標準（${ex.std}${ex.unit}×1セット）の <b>${f.toFixed(1)}倍</b>${note}<br>${rows}`;
+}
+
+document.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => {
+  const ex = EXERCISE_BY_ID[sheet.exId];
+  const dir = Number(b.dataset.dir);
+  if (b.dataset.step === 'reps') repsInput.value = clampInt(Number(repsInput.value) + dir * repStep(ex), 1, 999);
+  else setsInput.value = clampInt(Number(setsInput.value) + dir, 1, 20);
+  updateSheetPreview();
+}));
+$('#presets').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  repsInput.value = b.dataset.reps;
+  updateSheetPreview();
+});
+repsInput.addEventListener('input', updateSheetPreview);
+setsInput.addEventListener('input', updateSheetPreview);
+$('#sheet-cancel').addEventListener('click', closeSheet);
+$('#sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') closeSheet(); });
+$('#sheet-ok').addEventListener('click', () => {
+  const reps = clampInt(repsInput.value, 1, 999);
+  const sets = clampInt(setsInput.value, 1, 20);
+  const exId = sheet.exId;
+  closeSheet();
+  addEntry(exId, reps, sets);
+});
+document.addEventListener('keydown', (e) => {
+  if ($('#sheet').hidden) return;
+  if (e.key === 'Escape') closeSheet();
+  if (e.key === 'Enter') $('#sheet-ok').click();
+});
+
+function addEntry(exId, reps, sets) {
+  const ex = EXERCISE_BY_ID[exId];
+  const btn = document.querySelector(`.ex[data-id="${exId}"]`);
+  stopPlay();
+  viewAt = null;
+  const before = computeLoads(state.log, now());
+  state.log.push({ exerciseId: exId, time: now(), reps, sets });
+  state.lastInput[exId] = { reps, sets };
   commit();
 
   // 別の種目ですでに負荷がかかっていた筋肉 = 重ねがけ
   const stacked = Object.keys(ex.load).filter((m) =>
     Object.keys(before[m].byExercise).some((other) => other !== exId));
-  for (const m of Object.keys(ex.load)) display[m].pulse = ex.load[m];
+  const f = entryFactor({ exerciseId: exId, reps, sets });
+  for (const m of Object.keys(ex.load)) display[m].pulse = Math.min(1.5, ex.load[m] * Math.sqrt(f));
 
   const names = Object.entries(ex.load).sort((a, b) => b[1] - a[1]).map(([m]) => MUSCLES[m].name).join('・');
-  let msg = `${ex.name} +1セット → ${names}`;
+  let msg = `${ex.name} ${reps}${ex.unit}×${sets}セット → ${names}`;
   if (stacked.length) msg += `<br><b>${stacked.map((m) => MUSCLES[m].name).join('・')}</b> が重ねがけでさらに赤く！`;
   toast(msg);
 
-  btn.classList.remove('pop');
-  void btn.offsetWidth;
-  btn.classList.add('pop');
+  if (btn) {
+    btn.classList.remove('pop');
+    void btn.offsetWidth;
+    btn.classList.add('pop');
+  }
   $('#hint').classList.add('hide');
 
   // 効いた筋肉が見える向きへ自動で回す
@@ -294,9 +374,95 @@ function addSet(exId, btn) {
 
 function commit() {
   saveState(state);
-  loads = computeLoads(state.log, now());
+  refresh();
+}
+function refresh() {
+  loads = computeLoads(state.log, viewTime());
   renderPanel();
   renderInfo();
+}
+
+// ------------------------------------------------------------------ 週間の履歴
+const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
+const REGION_ORDER = ['chest', 'shoulders', 'arms', 'core', 'back', 'legs'];
+const fmtDay = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}（${WEEKDAYS[d.getDay()]}）`; };
+
+function setView(t) {
+  viewAt = t;
+  refresh();
+}
+function exitHistory() {
+  stopPlay();
+  viewAt = null;
+  refresh();
+}
+$('#history-exit').addEventListener('click', exitHistory);
+
+let playTimer = null;
+function stopPlay() {
+  clearInterval(playTimer);
+  playTimer = null;
+  $('#play').textContent = '▶ 1週間を再生';
+}
+$('#play').addEventListener('click', () => {
+  if (playTimer) { exitHistory(); return; }
+  const { days } = weeklyStats(state.log, now());
+  let i = 0;
+  const step = () => {
+    if (i >= days.length - 1) { exitHistory(); return; }
+    setView(days[i].end - 1);
+    i++;
+  };
+  $('#play').textContent = '■ 停止';
+  step();
+  playTimer = setInterval(step, 1100);
+});
+
+function renderWeek(t) {
+  const { days, regionVolume } = weeklyStats(state.log, t);
+  const maxSets = Math.max(6, ...days.map((d) => d.sets));
+  const today = startOfDay(t);
+  $('#week').innerHTML = days.map((d, i) => {
+    const segs = REGION_ORDER.filter((r) => d.byRegion[r])
+      .map((r) => `<i style="height:${(d.byRegion[r] / maxSets) * 100}%;background:${REGION_COLORS[r]}"></i>`).join('');
+    const isToday = d.start === today;
+    const on = viewAt !== null && viewAt >= d.start && viewAt < d.end;
+    const dt = new Date(d.start);
+    return `<button class="day${isToday ? ' today' : ''}${on ? ' on' : ''}" data-i="${i}" title="${fmtDay(d.start)} ${d.sets}セット">
+      <span class="n">${d.sets || ''}</span><span class="stack">${segs}</span>
+      <span class="d">${dt.getMonth() + 1}/${dt.getDate()}</span><span class="w">${isToday ? '今日' : WEEKDAYS[dt.getDay()]}</span></button>`;
+  }).join('');
+  $('#week').querySelectorAll('.day').forEach((b) => b.addEventListener('click', () => {
+    stopPlay();
+    const d = days[Number(b.dataset.i)];
+    if (d.start === today) exitHistory();
+    else setView(d.end - 1);
+  }));
+
+  const maxVol = Math.max(0, ...Object.values(regionVolume));
+  $('#balance').innerHTML = REGION_ORDER.map((r) => {
+    const v = regionVolume[r] || 0;
+    const w = maxVol ? (v / maxVol) * 100 : 0;
+    return `<div class="bal"><span>${REGIONS[r]}</span><span class="track"><span class="fill" style="display:block;width:${w}%;background:${REGION_COLORS[r]}"></span></span><span class="v">${v.toFixed(1)}</span></div>`;
+  }).join('');
+
+  const note = $('#balance-note');
+  if (!maxVol) {
+    note.textContent = '今週はまだ記録がありません。';
+  } else {
+    const weak = REGION_ORDER.filter((r) => (regionVolume[r] || 0) < maxVol * 0.25);
+    if (!weak.length) {
+      note.innerHTML = '全身バランスよく鍛えられています！';
+    } else {
+      const exs = EXERCISES.filter((ex) => Object.entries(ex.load).some(([m, w]) => w >= 1 && weak.includes(MUSCLES[m].region)))
+        .slice(0, 3).map((ex) => ex.name);
+      note.innerHTML = `<b>${weak.map((r) => REGIONS[r]).join('・')}</b>が少なめです。${exs.join('、')} でバランスを整えましょう。`;
+    }
+  }
+
+  const banner = $('#history-banner');
+  banner.hidden = viewAt === null;
+  if (viewAt !== null) $('#history-label').textContent = `📅 ${fmtDay(viewAt)} の終わりの状態`;
 }
 
 function renderPanel() {
@@ -317,7 +483,7 @@ function renderPanel() {
   for (const e of state.log) {
     const ex = EXERCISE_BY_ID[e.exerciseId];
     const maxR = Math.max(...Object.keys(ex.load).map((m) => MUSCLES[m].recoveryHours));
-    if (e.time <= t && t - e.time < maxR * HOUR) active[e.exerciseId] = (active[e.exerciseId] || 0) + 1;
+    if (e.time <= t && t - e.time < maxR * HOUR) active[e.exerciseId] = (active[e.exerciseId] || 0) + (e.sets ?? 1);
   }
   document.querySelectorAll('.ex').forEach((b) => {
     const c = b.querySelector('.count');
@@ -329,18 +495,21 @@ function renderPanel() {
   // 記録リスト
   const list = $('#log');
   list.innerHTML = '';
-  const entries = state.log.map((e, i) => ({ ...e, i })).filter((e) => e.time <= t).reverse();
+  const entries = state.log.filter((e) => e.time <= t).reverse();
   if (!entries.length) list.innerHTML = '<li class="empty">まだ記録がありません</li>';
   for (const e of entries.slice(0, 50)) {
     const ex = EXERCISE_BY_ID[e.exerciseId];
     const maxR = Math.max(...Object.keys(ex.load).map((m) => MUSCLES[m].recoveryHours));
     const li = document.createElement('li');
     if (t - e.time >= maxR * HOUR) li.className = 'faded';
-    li.innerHTML = `<span>${ex.icon} ${ex.name}</span><span class="t">${fmtAgo(t - e.time)}</span>`;
+    const detail = e.reps != null ? ` ${e.reps}${ex.unit}×${e.sets ?? 1}` : '';
+    li.innerHTML = `<span>${ex.icon} ${ex.name}${detail}</span><span class="t">${fmtAgo(t - e.time)}</span>`;
     list.appendChild(li);
   }
-  $('#logcount').textContent = entries.length ? `${entries.length}セット` : '';
+  const totalSets = entries.reduce((a, e) => a + (e.sets ?? 1), 0);
+  $('#logcount').textContent = totalSets ? `計${totalSets}セット` : '';
 
+  renderWeek(t);
   renderSuggest(t);
   $('#neglect').checked = state.showNeglect;
 }
@@ -351,11 +520,12 @@ function renderSuggest(t) {
     el.innerHTML = 'まずは好きな種目から始めましょう。おすすめは<b>腕立てふせ</b>と<b>スクワット</b>です。';
     return;
   }
+  const live = computeLoads(state.log, t); // 履歴表示中でも、おすすめは「今」の状態から出す
   const regions = {};
   for (const [id, m] of Object.entries(MUSCLES)) {
     const r = (regions[m.region] ||= { max: 0, last: null });
-    r.max = Math.max(r.max, loads[id].value);
-    const lt = loads[id].lastTrained;
+    r.max = Math.max(r.max, live[id].value);
+    const lt = live[id].lastTrained;
     if (lt !== null && (r.last === null || lt > r.last)) r.last = lt;
   }
   const fresh = Object.entries(regions)
@@ -382,7 +552,7 @@ function renderInfo() {
   el.hidden = false;
   const m = MUSCLES[selected];
   const l = loads[selected];
-  const t = now();
+  const t = viewTime();
   $('#info-name').textContent = m.name;
   $('#info-meter div').style.width = `${Math.min(100, (l.value / 2) * 100)}%`;
   let status;
@@ -408,6 +578,8 @@ function renderInfo() {
 
 // 時間操作
 document.querySelectorAll('[data-skip]').forEach((b) => b.addEventListener('click', () => {
+  stopPlay();
+  viewAt = null;
   state.offsetMs += Number(b.dataset.skip) * HOUR;
   commit();
 }));
@@ -416,6 +588,7 @@ $('#now').addEventListener('click', () => {
   const future = state.log.filter((e) => e.time > Date.now()).length;
   const run = () => {
     state.log = state.log.filter((e) => e.time <= Date.now());
+    viewAt = null;
     state.offsetMs = 0;
     commit();
   };
@@ -433,6 +606,7 @@ $('#undo').addEventListener('click', () => {
 $('#reset').addEventListener('click', () => {
   askConfirm('記録をすべて削除します。よろしいですか？', '削除する', () => {
     state.log = [];
+    viewAt = null;
     state.offsetMs = 0;
     commit();
   });
@@ -455,7 +629,7 @@ renderPanel();
 if (state.log.length) $('#hint').classList.add('hide');
 
 // 実時間でもゆっくり回復するので定期的に再計算
-setInterval(() => { loads = computeLoads(state.log, now()); renderPanel(); renderInfo(); }, 30000);
+setInterval(refresh, 30000);
 
 // ------------------------------------------------------------------ loop
 const clock = new THREE.Clock();
@@ -471,4 +645,4 @@ resize();
 loop();
 
 // デバッグ／テスト用
-window.__muscleGlow = { state, get loads() { return loads; }, addSet: (id) => addSet(id, document.querySelector(`.ex[data-id="${id}"]`)), select, turnTo };
+window.__muscleGlow = { state, get loads() { return loads; }, addEntry: (id, reps, sets = 1) => addEntry(id, reps ?? EXERCISE_BY_ID[id].std, sets), setView, exitHistory, select, turnTo };
