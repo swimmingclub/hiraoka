@@ -373,6 +373,7 @@ function addEntry(exId, reps, sets) {
   if (prevBest > 0 && reps > prevBest) celebrate([{ big: '🏅', t1: '自己ベスト', t2: `${ex.name} ${reps}${ex.unit}` }]);
   celebrateChanges(gameBefore, game, storeBadges());
   commit();
+  startRest();
 
   // 別の種目ですでに負荷がかかっていた筋肉 = 重ねがけ
   const stacked = Object.keys(ex.load).filter((m) =>
@@ -399,6 +400,34 @@ function addEntry(exId, reps, sets) {
   if (score < -0.5 && !isBack) turnTo('back');
   else if (score > 0.5 && isBack) turnTo('front');
 }
+
+// ------------------------------------------------------------------ 休憩タイマー
+const REST_DEFAULT = 90;
+const rest = { end: 0, timer: null };
+function fmtRest(sec) { return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; }
+function startRest(sec = REST_DEFAULT) {
+  rest.end = Date.now() + sec * 1000;
+  $('#rest').hidden = false;
+  $('#rest').classList.remove('done');
+  clearInterval(rest.timer);
+  rest.timer = setInterval(tickRest, 250);
+  tickRest();
+}
+function tickRest() {
+  const left = Math.max(0, Math.ceil((rest.end - Date.now()) / 1000));
+  $('#rest-time').textContent = left ? fmtRest(left) : 'おわり';
+  if (!left) {
+    clearInterval(rest.timer);
+    $('#rest').classList.add('done');
+    try { navigator.vibrate?.(200); } catch (_) { /* 非対応 */ }
+    rest.timer = setTimeout(() => { $('#rest').hidden = true; }, 6000);
+  }
+}
+document.querySelectorAll('[data-rest]').forEach((b) => b.addEventListener('click', () => {
+  const left = Math.max(0, Math.ceil((rest.end - Date.now()) / 1000));
+  startRest(Math.max(5, left + Number(b.dataset.rest)));
+}));
+$('#rest-close').addEventListener('click', () => { clearInterval(rest.timer); clearTimeout(rest.timer); $('#rest').hidden = true; });
 
 function commit() {
   saveState(state);

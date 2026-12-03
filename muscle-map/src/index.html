@@ -32,6 +32,12 @@
     <div id="hint">下のボタンを押して筋トレを記録しよう。<br>同じ筋肉を別の種目で鍛えるほど、赤く強く光ります。</div>
     <div id="toast"></div>
     <div id="celebrate" aria-live="polite"></div>
+    <div id="rest" hidden>
+      <span class="lbl">休憩</span><b id="rest-time">1:30</b>
+      <button data-rest="-15" aria-label="15秒減らす">−15</button>
+      <button data-rest="15" aria-label="15秒増やす">+15</button>
+      <button id="rest-close" aria-label="休憩タイマーを閉じる">×</button>
+    </div>
     <div id="history-banner" hidden>
       <span id="history-label"></span>
       <button class="chip" id="history-exit">今に戻る</button>

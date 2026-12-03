@@ -151,6 +151,16 @@ h3.sub { font-size: 12px; color: var(--sub); font-weight: normal; margin: 16px 0
   background: rgba(40, 32, 10, .9); border: 1px solid #6b5a26; color: #ffd166; border-radius: 999px; padding: 6px 8px 6px 16px; font-size: 13px; white-space: nowrap; }
 #history-banner[hidden] { display: none; }
 
+/* 休憩タイマー */
+#rest { position: absolute; right: 16px; bottom: 44px; display: flex; align-items: center; gap: 6px; background: rgba(21, 26, 35, .95);
+  border: 1px solid var(--line); border-radius: 999px; padding: 5px 6px 5px 14px; font-size: 13px; }
+#rest[hidden] { display: none; }
+#rest .lbl { color: var(--sub); font-size: 12px; }
+#rest b { font-size: 18px; font-variant-numeric: tabular-nums; min-width: 3.2ch; text-align: center; }
+#rest button { background: #1c2230; border: 1px solid var(--line); border-radius: 999px; min-width: 36px; height: 32px; font-size: 12px; }
+#rest.done { border-color: #2f9e6a; }
+#rest.done b { color: #7fd1a8; }
+
 /* ゲーム要素 */
 #player { position: absolute; top: 48px; left: 18px; width: 230px; font-size: 12px; pointer-events: none; }
 #player .p-top { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
@@ -200,6 +210,7 @@ h3.sub { font-size: 12px; color: var(--sub); font-weight: normal; margin: 16px 0
 
 @media (max-width: 860px) {
   #history-banner { top: 152px; font-size: 12px; }
+  #rest { right: 10px; bottom: 30px; }
   #player { top: 44px; left: 12px; width: 150px; font-size: 11px; }
   #player .p-lv b { font-size: 15px; }
   #p-streak { font-size: 10px; }
