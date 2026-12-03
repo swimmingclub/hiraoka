@@ -91,7 +91,9 @@ const body = createBody();
 scene.add(body.root);
 body.ready.then(() => { $('#loading').hidden = true; })
   .catch((e) => { $('#loading').textContent = `モデルを読み込めませんでした: ${e.message}`; });
-$('#credit').textContent = ATTRIBUTION;
+// スマホでは短い表記に（全文は title とREADME に）
+$('#credit').innerHTML = `<span class="full">${ATTRIBUTION}</span><span class="short">BodyParts3D © DBCLS (CC BY 4.0)</span>`;
+$('#credit').title = ATTRIBUTION;
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));

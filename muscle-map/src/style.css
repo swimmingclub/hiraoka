@@ -35,6 +35,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--sub); font-size: 14px; pointer-events: none; }
 #loading[hidden] { display: none; }
 #credit { position: absolute; right: 12px; bottom: 8px; font-size: 10px; color: #5d6576; max-width: 50%; text-align: right; pointer-events: none; }
+#credit .short { display: none; }
 #legend .bar { height: 8px; border-radius: 4px;
   background: linear-gradient(90deg, #857270 0%, #b47a76 20%, #d8232e 45%, #ff2b2b 75%, #ff7a5a 100%);
   box-shadow: 0 0 10px rgba(255, 40, 40, .35); }
@@ -246,6 +247,9 @@ h3.sub { font-size: 12px; color: var(--sub); font-weight: normal; margin: 16px 0
   #app { grid-template-columns: 1fr; grid-template-rows: 58dvh 1fr; }
   #panel { border-left: 0; border-top: 1px solid var(--line); }
   #exercises { grid-template-columns: repeat(4, 1fr); }
+  #credit .full { display: none; }
+  #credit .short { display: inline; }
+  #credit { max-width: 45%; font-size: 9px; }
   #legend { width: 180px; bottom: 10px; left: 12px; font-size: 10px; }
   #hint { bottom: 44px; font-size: 12px; }
   #info { left: 12px; right: 12px; width: auto; top: auto; bottom: 10px; background: #151a23; z-index: 5; }
