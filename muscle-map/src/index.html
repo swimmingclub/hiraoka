@@ -66,7 +66,8 @@
     </div>
 
     <div class="panel-section">
-      <h2>今週 <small>日付をタップでその日の体を表示</small></h2>
+      <h2>この7日間 <span id="goal"></span></h2>
+      <p class="hint-sm">日付をタップするとその日の体を表示</p>
       <div id="week"></div>
       <div class="row week-actions">
         <button class="ghost" id="play">▶ 1週間を再生</button>
@@ -95,6 +96,11 @@
 
     <details class="panel-section">
       <summary>設定・デモ</summary>
+      <label class="toggle">週の目標
+        <select id="goal-days">
+          <option value="2">週2日</option><option value="3">週3日</option><option value="4">週4日</option><option value="5">週5日</option><option value="6">週6日</option>
+        </select>
+      </label>
       <label class="toggle"><input type="checkbox" id="neglect"> しばらく鍛えていない部位を青で表示</label>
       <h3 class="sub">時間を進める（回復の確認用）</h3>
       <div class="row">

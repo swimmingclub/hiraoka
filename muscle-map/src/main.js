@@ -6,7 +6,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { MUSCLES, REGIONS, REGION_COLORS, EXERCISES, EXERCISE_BY_ID, entryFactor } from './data.js';
-import { loadState, saveState, computeLoads, isNeglected, weeklyStats, startOfDay, recoveryPct } from './state.js';
+import { loadState, saveState, computeLoads, isNeglected, weeklyStats, startOfDay, recoveryPct, daysTrainedThisWeek } from './state.js';
 import { gameSnapshot, muscleXP, muscleLevel, nextTitle, BADGES } from './game.js';
 import { createBody, ATTRIBUTION } from './body.js';
 
@@ -523,6 +523,15 @@ function renderWeek(t) {
     }
   }
 
+  // 週の目標（月曜はじまり）
+  const done = daysTrainedThisWeek(state.log, t);
+  const goal = state.goalDays;
+  const g = $('#goal');
+  g.classList.toggle('met', done >= goal);
+  g.innerHTML = `今週の目標 ${Math.min(done, goal)}/${goal}日${done >= goal ? ' 達成' : ''}<span class="dots">${
+    Array.from({ length: goal }, (_, i) => `<i class="${i < done ? 'on' : ''}"></i>`).join('')}</span>`;
+  $('#goal-days').value = String(goal);
+
   const banner = $('#history-banner');
   banner.hidden = viewAt === null;
   if (viewAt !== null) $('#history-label').textContent = `📅 ${fmtDay(viewAt)} の終わりの状態`;
@@ -665,6 +674,7 @@ $('#now').addEventListener('click', () => {
   if (future) askConfirm(`デモ時間中に付けた記録が${future}件あります。今に戻すとそれらは削除されます。`, '今に戻す', run);
   else run();
 });
+$('#goal-days').addEventListener('change', (e) => { state.goalDays = Number(e.target.value); commit(); });
 $('#neglect').addEventListener('change', (e) => { state.showNeglect = e.target.checked; commit(); });
 $('#undo').addEventListener('click', () => {
   const t = now();

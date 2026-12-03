@@ -10,10 +10,10 @@ export function loadState() {
     const s = JSON.parse(localStorage.getItem(STORAGE_KEY));
     if (s && Array.isArray(s.log)) {
       return { log: s.log, offsetMs: s.offsetMs || 0, showNeglect: !!s.showNeglect, lastInput: s.lastInput || {},
-        badges: s.badges || {}, missionDays: s.missionDays || {} };
+        badges: s.badges || {}, missionDays: s.missionDays || {}, goalDays: s.goalDays || 3 };
     }
   } catch (_) { /* ignore */ }
-  return { log: [], offsetMs: 0, showNeglect: false, lastInput: {}, badges: {}, missionDays: {} };
+  return { log: [], offsetMs: 0, showNeglect: false, lastInput: {}, badges: {}, missionDays: {}, goalDays: 3 };
 }
 
 export function saveState(state) {
@@ -102,3 +102,11 @@ export function weeklyStats(log, now) {
 
 // 回復度（%）。負荷 0 で 100%、負荷 1 で約67%、負荷 3（標準3セット直後）で約30%
 export const recoveryPct = (value) => Math.round(100 * Math.exp(-Math.max(0, value) / 2.5));
+
+// 今週（月曜はじまり）にトレーニングした日数
+export function daysTrainedThisWeek(log, now) {
+  const d = new Date(startOfDay(now));
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  const monday = d.getTime();
+  return new Set(log.filter((e) => e.time >= monday && e.time <= now).map((e) => startOfDay(e.time))).size;
+}

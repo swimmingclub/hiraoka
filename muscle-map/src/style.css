@@ -136,6 +136,15 @@ h2 small { color: var(--sub); font-weight: normal; font-size: 11px; margin-left:
 .row.end { justify-content: flex-end; }
 .primary { background: var(--red); border: 0; border-radius: 10px; padding: 10px 20px; font-weight: 700; color: #fff; box-shadow: 0 0 14px rgba(255, 51, 64, .45); }
 
+/* 週の目標 */
+#goal { font-size: 12px; font-weight: normal; color: var(--sub); margin-left: 6px; }
+#goal .dots { letter-spacing: 2px; margin-left: 4px; }
+#goal .dots i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #2a3242; margin-right: 3px; font-style: normal; }
+#goal .dots i.on { background: #7fd1a8; }
+#goal.met { color: #7fd1a8; }
+.hint-sm { font-size: 11px; color: var(--sub); margin: -4px 0 10px; }
+.toggle select { background: #1c2230; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; font: inherit; }
+
 /* 週間の履歴 */
 #week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; align-items: end; }
 .day { background: none; border: 1px solid transparent; border-radius: 10px; padding: 6px 0 4px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
