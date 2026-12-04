@@ -6,7 +6,8 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { MUSCLES, REGIONS, REGION_COLORS, EXERCISES, EXERCISE_BY_ID, entryFactor } from './data.js';
-import { loadState, saveState, computeLoads, isNeglected, weeklyStats, startOfDay, recoveryPct, daysTrainedThisWeek } from './state.js';
+import { loadState, saveState, computeLoads, isNeglected, weeklyStats, startOfDay, recoveryPct, daysTrainedThisWeek,
+  dailyTotals, heatLevel, heatStats } from './state.js';
 import { gameSnapshot, muscleXP, muscleLevel, nextTitle, BADGES } from './game.js';
 import { createBody, ATTRIBUTION } from './body.js';
 
@@ -543,6 +544,83 @@ function renderWeek(t) {
   if (viewAt !== null) $('#history-label').textContent = `📅 ${fmtDay(viewAt)} の終わりの状態`;
 }
 
+// ------------------------------------------------------------------ 積み上げ（GitHub 風カレンダー）
+const HEAT_WEEKS = 53;
+let heatSel = null;      // タップで選んだ日（0:00）。履歴表示中は viewAt の日を優先
+let heatLastToday = -1;  // 今日のセット数（増えたらマスをぽんと弾ませる）
+let heatPopUntil = 0;    // 再描画が続いてもアニメが途切れないように
+let heatScrolled = false;
+
+function addDays(t, n) { const d = new Date(t); d.setDate(d.getDate() + n); return d.getTime(); }
+
+function renderHeat(t) {
+  const totals = dailyTotals(state.log, t);
+  const today = startOfDay(t);
+  const monday = addDays(today, -((new Date(today).getDay() + 6) % 7));
+  const start = addDays(monday, -7 * (HEAT_WEEKS - 1));
+  const sel = viewAt !== null ? startOfDay(viewAt) : heatSel;
+
+  const todaySets = totals.get(today)?.sets || 0;
+  if (heatLastToday >= 0 && todaySets > heatLastToday) heatPopUntil = Date.now() + 700;
+  const newPop = heatLastToday >= 0 && todaySets > heatLastToday;
+  const pop = Date.now() < heatPopUntil;
+  heatLastToday = todaySets;
+
+  let html = '';
+  ['月', '', '水', '', '金', '', ''].forEach((w, r) => { html += `<span class="hw" style="grid-row:${r + 2}">${w}</span>`; });
+  let yearDays = 0;
+  let lastMonth = -1;
+  for (let w = 0; w < HEAT_WEEKS; w++) {
+    const weekStart = addDays(start, 7 * w);
+    const m = new Date(weekStart).getMonth();
+    if (m !== lastMonth) {
+      if (w < HEAT_WEEKS - 2) html += `<span class="hm" style="grid-column:${w + 2}">${m + 1}月</span>`;
+      lastMonth = m;
+    }
+    for (let r = 0; r < 7; r++) {
+      const d = addDays(weekStart, r);
+      if (d > today) break;
+      const v = totals.get(d);
+      if (v) yearDays++;
+      const cls = ['hc', `l${heatLevel(v?.sets || 0)}`];
+      if (d === today) cls.push('today');
+      if (d === sel) cls.push('sel');
+      if (d === today && pop) cls.push('pop');
+      html += `<i class="${cls.join(' ')}" data-t="${d}" style="grid-column:${w + 2};grid-row:${r + 2}" title="${fmtDay(d)} ${v ? v.sets + 'セット' : '記録なし'}"></i>`;
+    }
+  }
+  $('#heat').innerHTML = html;
+  $('#heat-total').textContent = `過去1年で ${yearDays}日`;
+
+  // 選んだ日の内容
+  const dayEl = $('#heat-day');
+  if (sel !== null) {
+    const v = totals.get(sel);
+    dayEl.innerHTML = `<b>${fmtDay(sel)}</b> ` + (v
+      ? Object.entries(v.kinds).map(([id, n]) => `${EXERCISE_BY_ID[id]?.name ?? id} ${n}セット`).join('・')
+      : '休み');
+  } else {
+    dayEl.textContent = 'マスをタップするとその日の記録';
+  }
+
+  const st = heatStats(totals, t);
+  $('#heat-stats').innerHTML = [
+    ['累計', st.days, '日'], ['連続', st.current, '日'], ['最長', st.longest, '日'], ['総セット', st.sets, ''],
+  ].map(([k, n, u]) => `<div><b>${n}</b><small>${u}</small><span>${k}</span></div>`).join('');
+
+  const wrap = $('#heat-wrap');
+  if (!heatScrolled || newPop) { wrap.scrollLeft = wrap.scrollWidth; heatScrolled = wrap.scrollWidth > 0; }
+}
+$('#heat').addEventListener('click', (ev) => {
+  const c = ev.target.closest('.hc');
+  if (!c) return;
+  stopPlay();
+  const d = Number(c.dataset.t);
+  heatSel = d;
+  if (d === startOfDay(now())) exitHistory();
+  else setView(addDays(d, 1) - 1);
+});
+
 function renderPanel() {
   const t = now();
   // 時計
@@ -587,6 +665,7 @@ function renderPanel() {
   const totalSets = entries.reduce((a, e) => a + (e.sets ?? 1), 0);
   $('#logcount').textContent = totalSets ? `計${totalSets}セット` : '';
 
+  renderHeat(t);
   renderWeek(t);
   renderSuggest(t);
   renderGame();

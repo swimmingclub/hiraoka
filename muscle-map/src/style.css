@@ -258,3 +258,31 @@ h3.sub { font-size: 12px; color: var(--sub); font-weight: normal; margin: 16px 0
 @media (max-width: 420px) {
   #exercises { grid-template-columns: repeat(3, 1fr); }
 }
+
+/* ---- 積み上げ（GitHub 風カレンダー）。色はアプリの赤に合わせる */
+#heat-wrap { overflow-x: auto; scrollbar-width: thin; padding-bottom: 4px; }
+#heat { display: grid; grid-template-columns: 18px repeat(53, 11px); grid-template-rows: 14px repeat(7, 11px); gap: 3px; width: max-content; }
+#heat .hw { grid-column: 1; font-size: 9px; color: var(--sub); line-height: 11px; position: sticky; left: 0; background: var(--panel); }
+#heat .hm { grid-row: 1; font-size: 9px; color: var(--sub); white-space: nowrap; }
+#heat .hc { border-radius: 2px; cursor: pointer; }
+.l0 { background: #1c222d; }
+.l1 { background: #5a1c22; }
+.l2 { background: #8f2129; }
+.l3 { background: #cc2631; }
+.l4 { background: #ff3340; box-shadow: 0 0 6px rgba(255, 51, 64, .55); }
+#heat .hc.today { outline: 1px solid #c9ced9; outline-offset: 1px; }
+#heat .hc.sel { outline: 2px solid #ffd166; outline-offset: 1px; }
+#heat .hc.pop { animation: heatpop .6s ease-out; }
+@keyframes heatpop { 0% { transform: scale(1); } 40% { transform: scale(1.7); } 100% { transform: scale(1); } }
+#heat-foot { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; font-size: 11px; color: var(--sub); }
+#heat-day { order: 2; line-height: 1.5; min-height: 1.5em; }
+.heat-legend { order: 1; align-self: flex-end; }
+#heat-day b { color: var(--text); font-weight: 600; }
+.heat-legend { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.heat-legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+#heat-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+#heat-stats div { background: #10141c; border-radius: 8px; padding: 6px 4px; text-align: center; }
+#heat-stats b { font-size: 16px; }
+#heat-stats small { font-size: 10px; color: var(--sub); margin-left: 1px; }
+#heat-stats span { display: block; font-size: 10px; color: var(--sub); }
+@media (prefers-reduced-motion: reduce) { #heat .hc.pop { animation: none; } }

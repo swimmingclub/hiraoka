@@ -110,3 +110,47 @@ export function daysTrainedThisWeek(log, now) {
   const monday = d.getTime();
   return new Set(log.filter((e) => e.time >= monday && e.time <= now).map((e) => startOfDay(e.time))).size;
 }
+
+// ---- GitHub 風の積み上げカレンダー用
+// 日ごとのセット数（0:00 のタイムスタンプ → { sets, kinds: {種目ID: セット数} }）
+export function dailyTotals(log, now) {
+  const map = new Map();
+  for (const e of log) {
+    if (e.time > now) continue;
+    const d = startOfDay(e.time);
+    const v = map.get(d) || { sets: 0, kinds: {} };
+    const s = e.sets ?? 1;
+    v.sets += s;
+    v.kinds[e.exerciseId] = (v.kinds[e.exerciseId] || 0) + s;
+    map.set(d, v);
+  }
+  return map;
+}
+
+// セット数 → 色の濃さ 0〜4
+export const heatLevel = (sets) => (sets <= 0 ? 0 : sets <= 3 ? 1 : sets <= 6 ? 2 : sets <= 11 ? 3 : 4);
+
+// 前日（ローカル日付）の 0:00。夏時間でもずれないよう Date で計算
+export function prevDay(t) {
+  const d = new Date(t);
+  d.setDate(d.getDate() - 1);
+  return d.getTime();
+}
+
+// 累計日数・いまの連続・最長連続・累計セット
+export function heatStats(totals, now) {
+  const days = [...totals.keys()].sort((a, b) => a - b);
+  let longest = 0, run = 0, prev = null;
+  for (const d of days) {
+    run = prev !== null && prevDay(d) === prev ? run + 1 : 1;
+    longest = Math.max(longest, run);
+    prev = d;
+  }
+  let cur = 0;
+  let d = startOfDay(now);
+  if (!totals.has(d)) d = prevDay(d); // 今日まだでも昨日まで続いていれば連続中
+  while (totals.has(d)) { cur++; d = prevDay(d); }
+  let sets = 0;
+  for (const v of totals.values()) sets += v.sets;
+  return { days: days.length, current: cur, longest, sets };
+}
