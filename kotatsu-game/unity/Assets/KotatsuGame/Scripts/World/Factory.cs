@@ -120,7 +120,8 @@ namespace KotatsuGame
             PersonParts(pb, sh, pa, ha, mom ? 2 : 0, 0, true);
             name = name ?? (scale < 0.8f ? "子ども" : Pick(r, PeopleNames));
             var go = Fin(pb, name, parent, pos, rotY, 1.1f, PropKind.Person, scale: scale);
-            go.GetComponent<Prop>().pantsColor = pa;
+            var pp = go.GetComponent<Prop>();
+            pp.pantsColor = pa; pp.shirtColor = sh; pp.hairColor = ha;
             go.AddComponent<Wanderer>().speed = 1.1f + (float)r.NextDouble() * 0.5f;
             return go;
         }
@@ -159,7 +160,8 @@ namespace KotatsuGame
             var go = Fin(pb, name, parent, pos, rotY, 1.1f, PropKind.Enemy,
                 "chr" + ColorUtility.ToHtmlStringRGB(shirt) + ColorUtility.ToHtmlStringRGB(pants) + ColorUtility.ToHtmlStringRGB(hair) + style + item,
                 trigger: true, scale: scale, swallowable: false);
-            go.GetComponent<Prop>().pantsColor = pants;
+            var p = go.GetComponent<Prop>();
+            p.pantsColor = pants; p.shirtColor = shirt; p.hairColor = hair;
             return go;
         }
 
@@ -359,7 +361,9 @@ namespace KotatsuGame
             var pb = new PB();
             d.build(pb, v);
             var go = Fin(pb, d.name, parent, pos, rotY, d.bulk, d.kind, id + v, scale: scale);
-            if (d.kind == PropKind.Vehicle || d.kind == PropKind.Furniture) go.GetComponent<Prop>().debrisColor = Gray;
+            var prop = go.GetComponent<Prop>();
+            prop.itemId = id;
+            if (d.kind == PropKind.Vehicle || d.kind == PropKind.Furniture) prop.debrisColor = Gray;
             return go;
         }
 
@@ -413,6 +417,9 @@ namespace KotatsuGame
                 if (type == WallType.Door) pb.Box(seg * 0.3f, 1.0f, 0, 0.06f, 0.06f, 0.22f, Gold);
                 var go = Fin(pb, name, parent, new Vector3(mid.x, 0, mid.y), rot, seg, PropKind.Wall,
                     "wall" + type + seg.ToString("F2") + height.ToString("F1"), rpm, main, swallowable: false);
+                // thicker than it looks, so nothing slips through
+                var bc = go.GetComponent<BoxCollider>();
+                if (bc) bc.size = new Vector3(bc.size.x, bc.size.y, 0.4f);
                 registry?.Add(go.transform);
             }
         }

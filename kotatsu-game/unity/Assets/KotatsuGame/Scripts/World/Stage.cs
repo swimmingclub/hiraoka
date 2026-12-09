@@ -9,7 +9,8 @@ namespace KotatsuGame
         public string title;          // "ステージ1"
         public string name;           // "デカい家"
         public Vector3 start;
-        public Rect area;             // floor area, used to keep the camera cutaway local
+        public Rect area;             // floor area
+        public float maxRpm = 2000f;  // the top of this stage: full speed, full flames
         public System.Action<Stage> build;
     }
 
@@ -21,7 +22,7 @@ namespace KotatsuGame
             new StageDef
             {
                 title = "ステージ1", name = "デカい家",
-                start = HomeBuilder.StartPos, area = HomeBuilder.HouseRect,
+                start = HomeBuilder.StartPos, area = HomeBuilder.HouseRect, maxRpm = 2000f,
                 build = HomeBuilder.Build,
             },
         };

@@ -84,7 +84,7 @@ namespace KotatsuGame
             StageIndex = Mathf.Clamp(i, 0, Stages.All.Length - 1);
             var def = Stages.All[StageIndex];
             stage.Load(def);
-            kotatsu.Begin(def.start, tuning.startRpm);
+            kotatsu.Begin(def.start, tuning.startRpm, def.maxRpm);
             PlayTime = 0f;
             policeCame = false;
             cleared = false;
@@ -105,7 +105,6 @@ namespace KotatsuGame
                 policeCame = true;
                 HomeBuilder.SpawnPolice(stage.Root, 0);
                 HomeBuilder.SpawnPolice(stage.Root, 1);
-                hud.Message("玄関から警察が来た！");
             }
 
             if (pct >= tuning.clearPercent) Clear();
@@ -120,9 +119,8 @@ namespace KotatsuGame
             r.cleared = true;
             if (best) r.bestTime = PlayTime;
             SaveRecords();
-            hud.Big("ステージクリア！", 3f);
             CameraRig.Shake(0.4f);
-            Invoke(nameof(ShowClear), 1.6f);
+            Invoke(nameof(ShowClear), 1.2f);
         }
 
         void ShowClear() => hud.ShowResult(true, kotatsu, stage, PlayTime, records);

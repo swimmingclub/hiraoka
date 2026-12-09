@@ -15,6 +15,9 @@ namespace KotatsuGame
         public long id = -1;
         public Color debrisColor = Color.gray;
         public Color pantsColor = new Color(0.2f, 0.22f, 0.3f);
+        public Color shirtColor = new Color(0.8f, 0.8f, 0.8f);
+        public Color hairColor = new Color(0.15f, 0.12f, 0.1f);
+        [Tooltip("Factory の物の種類 (mikan など)")] public string itemId = "";
 
         [System.NonSerialized] public bool gone;
         [System.NonSerialized] public bool counted; // part of the stage's "swallow N%" goal
@@ -113,6 +116,8 @@ namespace KotatsuGame
             PickDir();
         }
 
+        void Face(Vector3 d, float dt) => transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(d), 10f * dt);
+
         void PickDir()
         {
             float a = Random.value * Mathf.PI * 2f;
@@ -143,22 +148,24 @@ namespace KotatsuGame
                 if (fromHome.sqrMagnitude > roam * roam * scale * scale) dir = -fromHome.normalized;
             }
 
-            checkT -= dt;
-            if (checkT <= 0f && dir != Vector3.zero)
-            {
-                checkT = 0.25f;
-                if (Physics.Raycast(transform.position + Vector3.up * 0.5f * scale, dir, out var hit, 0.9f * scale, ~0, QueryTriggerInteraction.Ignore)
-                    && hit.rigidbody == null)
-                {
-                    dir = Quaternion.Euler(0f, Random.Range(100f, 260f), 0f) * dir;
-                }
-            }
-
             float sp = speed * scale * (flee ? 2.4f : 1f);
             if (dir != Vector3.zero)
             {
-                transform.position += dir * sp * dt;
-                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dir), 10f * dt);
+                float step = sp * dt;
+                checkT -= dt;
+                if (checkT <= 0f || flee || Steer.Blocked(transform, dir, scale, step))
+                {
+                    checkT = 0.2f;
+                    var pick = Steer.Pick(transform, dir, scale, step);
+                    if (!flee) dir = pick;          // a fleeing pet re-aims at "away" every frame
+                    else if (pick == Vector3.zero) step = 0f;
+                    else { transform.position += pick * step; Face(pick, dt); step = 0f; }
+                }
+                if (step > 0f && dir != Vector3.zero)
+                {
+                    transform.position += dir * step;
+                    Face(dir, dt);
+                }
             }
 
             if (prop.visual != null)
@@ -167,6 +174,45 @@ namespace KotatsuGame
                 prop.visual.localPosition = Vector3.up * Mathf.Abs(Mathf.Sin(phase)) * 0.08f;
                 prop.visual.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(phase * 0.5f) * (flee ? 12f : 4f));
             }
+        }
+    }
+
+    /// <summary>Simple obstacle avoidance for walkers (no navmesh): try the wanted direction, then turn more and more.</summary>
+    public static class Steer
+    {
+        static readonly RaycastHit[] hits = new RaycastHit[8];
+        static readonly float[] Angles = { 0f, 35f, -35f, 70f, -70f, 110f, -110f, 150f, -150f };
+
+        public static Vector3 Pick(Transform t, Vector3 dir, float scale, float step)
+        {
+            foreach (float a in Angles)
+            {
+                var c = Quaternion.Euler(0f, a, 0f) * dir;
+                if (!Blocked(t, c, scale, step)) return c;
+            }
+            return Vector3.zero;
+        }
+
+        public static bool Blocked(Transform t, Vector3 dir, float scale, float step)
+        {
+            var origin = t.position + Vector3.up * 0.5f * scale;
+            float radius = 0.22f * scale;
+            int n = Physics.SphereCastNonAlloc(origin, radius, dir, hits, 0.45f * scale + step, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                var h = hits[i];
+                if (h.rigidbody != null) continue;                 // the kotatsu
+                if (h.transform == t || h.transform.IsChildOf(t)) continue;
+                if (h.distance <= 0f)
+                {
+                    // already touching: only block moves that go further in
+                    var into = h.collider.ClosestPoint(origin) - origin;
+                    into.y = 0f;
+                    if (into.sqrMagnitude > 0.0001f && Vector3.Dot(into, dir) <= 0f) continue;
+                }
+                return true;
+            }
+            return false;
         }
     }
 }

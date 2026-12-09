@@ -22,7 +22,7 @@ namespace KotatsuGame
 
         St st;
         float t, phase, steerT, seeT, scale, aggro, flee;
-        bool weak, wasWeak, alerted, sees;
+        bool weak, sees;
         Vector3 home, wanderDir, steerDir;
         Renderer marker;
         static Material strongMat, weakMat;
@@ -78,9 +78,6 @@ namespace KotatsuGame
             prop.swallowable = weak;
             marker.sharedMaterial = weak ? weakMat : strongMat;
             marker.transform.localPosition = new Vector3(0f, 2.15f + Mathf.Sin(phase * 0.4f) * 0.06f, 0f);
-            if (weak != wasWeak && alerted && Hud.I)
-                Hud.I.Popup(weak ? "ひぃっ！" : "反撃だ！", transform.position + Vector3.up * 2.2f * scale, weak ? Hud.Blue : Hud.Red);
-            wasWeak = weak;
 
             var to = k.transform.position - transform.position;
             to.y = 0f;
@@ -93,14 +90,14 @@ namespace KotatsuGame
             if (weak)
             {
                 if (st == St.Windup || st == St.Cool || st == St.Chase) st = St.Idle;
-                if (d < flee) { st = St.Flee; alerted = true; }
+                if (d < flee) st = St.Flee;
                 else if (st == St.Flee && d > flee * 1.6f) st = St.Idle;
             }
             else if (st == St.Flee || st == St.Idle)
             {
                 seeT -= dt;
                 if (seeT <= 0f) { seeT = 0.25f; sees = d < aggro && CanSee(k, d); }
-                if (sees) { st = St.Chase; alerted = true; }
+                if (sees) st = St.Chase;
             }
 
             switch (st)
@@ -168,36 +165,16 @@ namespace KotatsuGame
         /// <summary>Walk roughly in dir, turning away from walls and furniture (there is no navmesh).</summary>
         void Walk(Vector3 dir, float sp, float dt)
         {
+            float step = sp * dt;
             steerT -= dt;
-            if (steerT <= 0f)
+            if (steerT <= 0f || steerDir == Vector3.zero || Steer.Blocked(transform, steerDir, scale, step))
             {
-                steerT = 0.15f;
-                steerDir = Vector3.zero;
-                foreach (float a in Angles)
-                {
-                    var c = Quaternion.Euler(0f, a, 0f) * dir;
-                    if (!Blocked(c)) { steerDir = c; break; }
-                }
+                steerT = 0.12f;
+                steerDir = Steer.Pick(transform, dir, scale, step);
             }
             if (steerDir == Vector3.zero) return;
-            transform.position += steerDir * sp * dt;
+            transform.position += steerDir * step;
             Face(steerDir, dt);
-        }
-
-        static readonly float[] Angles = { 0f, 35f, -35f, 70f, -70f, 110f, -110f, 150f, -150f };
-
-        bool Blocked(Vector3 dir)
-        {
-            var origin = transform.position + Vector3.up * 0.5f * scale;
-            int n = Physics.SphereCastNonAlloc(origin, 0.22f * scale, dir, hits, 0.55f * scale, ~0, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < n; i++)
-            {
-                if (hits[i].rigidbody != null) continue;              // the kotatsu
-                if (hits[i].transform.IsChildOf(transform)) continue;
-                if (hits[i].distance <= 0f) continue;                  // already overlapping: let it walk out
-                return true;
-            }
-            return false;
         }
 
         void Face(Vector3 dir, float dt)

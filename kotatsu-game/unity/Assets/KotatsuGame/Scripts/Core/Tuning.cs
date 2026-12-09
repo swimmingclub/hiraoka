@@ -9,7 +9,6 @@ namespace KotatsuGame
     {
         [Header("回転数 (RPM)")]
         public float startRpm = 300f;
-        public float maxRpm = 3000f;
         [Tooltip("毎秒、必ず減る回転数")] public float rpmDecayBase = 6f;
         [Tooltip("毎秒、今の回転数に対して減る割合")] public float rpmDecayRate = 0.01f;
         [Tooltip("呑んだときの最低ボーナス")] public float gainBase = 12f;
@@ -24,19 +23,20 @@ namespace KotatsuGame
         [Tooltip("それより 1m 大きいごとに必要になる回転数")] public float rpmPerBulk = 1000f;
 
         [Header("壊せる回転数")]
-        public int rpmFusuma = 250;
-        public int rpmInnerWall = 600;
-        public int rpmGlass = 700;
+        public int rpmFusuma = 400;
+        public int rpmInnerWall = 800;
+        public int rpmGlass = 900;
+        [Tooltip("壁はこの速さ(m/s)以上で押しこまないと壊れない")] public float ramSpeed = 1.5f;
         [Tooltip("家ステージの外壁は壊れない。外のステージ用")] public int rpmOuterWall = 900;
         public int rpmFence = 1200;
         public int rpmHouse = 2200;
         public int rpmBuilding = 4000;
 
-        [Header("移動（回転数が上がるほど速い）")]
-        public float baseSpeed = 2.4f;
-        public float speedPerRpm = 0.0022f;
-        public float maxSpeed = 9f;
-        public float accel = 10f;
+        [Header("機動力（回転数がステージの最大に近づくほど上がる）")]
+        public float speedMin = 2.4f;
+        public float speedMax = 8.5f;
+        [Tooltip("回転数が低いときの加速・切り返し。小さいほど重い")] public float accelMin = 3.5f;
+        public float accelMax = 26f;
 
         [Header("敵（回転数がこれ未満だと襲ってくる・以上だと逃げる）")]
         public int powerBrother = 250;
