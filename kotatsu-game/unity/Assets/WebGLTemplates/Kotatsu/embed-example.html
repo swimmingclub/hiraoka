@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>回転コタツ 埋め込みサンプル</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 960px; margin: 24px auto; padding: 0 16px; line-height: 1.7; }
+    code, pre { background: #f3f0ea; border-radius: 4px; }
+    pre { padding: 12px; overflow-x: auto; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <h1>回転コタツ 埋め込みサンプル</h1>
+  <p>このファイルはビルドに同梱される見本です。サイトに貼るのは下の「ここから」〜「ここまで」の部分です。
+     <code>data-src</code> はゲームの <code>index.html</code> の場所に合わせて変えてください。</p>
+
+  <!-- ===== ここから: 自分のページに貼る部分 ===== -->
+  <div class="kotatsu-embed" data-src="index.html">
+    <button type="button" class="kotatsu-play">▶ 回転コタツであそぶ</button>
+  </div>
+  <style>
+    .kotatsu-embed {
+      position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 80vh;
+      background: radial-gradient(circle at 50% 40%, #5a3a28, #2b1d16 70%);
+      border-radius: 12px; overflow: hidden;
+    }
+    .kotatsu-embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    .kotatsu-play {
+      position: absolute; inset: 0; margin: auto; width: max-content; height: max-content;
+      padding: 14px 28px; border: 0; border-radius: 999px; font-size: 18px; font-weight: 700;
+      background: #ff6b3d; color: #fff; cursor: pointer; box-shadow: 0 4px 0 #0005;
+    }
+  </style>
+  <script>
+    // PC: その場で iframe を読み込んでプレイ(押すまで重いファイルを読まないのでページが軽い)。
+    // スマホ: 小さな iframe だと操作しにくく、なぞるとページがスクロールできなくなるので全画面ページへ移動。
+    document.querySelectorAll(".kotatsu-embed").forEach(function (box) {
+      box.querySelector(".kotatsu-play").addEventListener("click", function () {
+        var src = box.getAttribute("data-src");
+        var touch = /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent) ||
+                    (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+        if (touch) { location.href = src; return; }
+        var f = document.createElement("iframe");
+        f.src = src;
+        f.title = "回転コタツ";
+        f.allow = "fullscreen; autoplay; gamepad";
+        f.setAttribute("allowfullscreen", "");
+        box.innerHTML = "";
+        box.appendChild(f);
+        f.addEventListener("load", function () { f.focus(); });
+      });
+    });
+  </script>
+  <!-- ===== ここまで ===== -->
+
+  <h2>いちばん簡単な埋め込み(iframe だけ)</h2>
+<pre>&lt;iframe src="/games/kotatsu/index.html" title="回転コタツ"
+        style="width:100%; aspect-ratio:16/9; border:0"
+        allow="fullscreen; autoplay; gamepad" allowfullscreen&gt;&lt;/iframe&gt;</pre>
+  <p>この場合ページを開いた瞬間にゲームの読み込みが始まります。スマホには
+     <code>&lt;a href="/games/kotatsu/index.html"&gt;全画面であそぶ&lt;/a&gt;</code> のリンクも添えるのがおすすめです。</p>
+</body>
+</html>

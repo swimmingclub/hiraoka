@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="theme-color" content="#2b1d16">
+  <meta name="format-detection" content="telephone=no">
+  <title>{{{ PRODUCT_NAME }}}</title>
+  <link rel="stylesheet" href="TemplateData/style.css">
+</head>
+<body>
+  <div id="game">
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+
+    <div id="loading">
+      <div class="kotatsu"><div class="top"></div><div class="quilt"></div></div>
+      <div class="title">回転コタツ</div>
+      <div class="bar"><div id="bar-fill"></div></div>
+      <div id="loading-text">よみこみ中… 0%</div>
+      <div class="hint" id="hint-pc">WASD / 矢印キー / ドラッグで移動</div>
+      <div class="hint" id="hint-touch">画面をなぞって移動</div>
+    </div>
+
+    <div id="error" hidden>
+      <div class="msg" id="error-text"></div>
+      <button type="button" onclick="location.reload()">もう一度読み込む</button>
+    </div>
+
+    <button id="fullscreen" type="button" aria-label="全画面" title="全画面" hidden>
+      <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M4 9V4h5v2H6v3H4zm10-5h6v5h-2V6h-4V4zM4 15h2v3h3v2H4v-5zm14 3v-3h2v5h-6v-2h4z"/></svg>
+    </button>
+  </div>
+
+  <script>
+    (function () {
+      var canvas = document.getElementById("unity-canvas");
+      var loading = document.getElementById("loading");
+      var barFill = document.getElementById("bar-fill");
+      var loadingText = document.getElementById("loading-text");
+      var fsButton = document.getElementById("fullscreen");
+      var params = new URLSearchParams(location.search);
+
+      var isMobile = /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent) ||
+                     (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+      document.body.classList.add(isMobile ? "touch" : "desktop");
+
+      // ---- resolution: sharp enough, but never render a 4K canvas on a phone ----
+      // ?dpr=1 in the URL forces a value (handy for very old phones).
+      function pickDpr() {
+        var forced = parseFloat(params.get("dpr"));
+        if (forced > 0) return forced;
+        var dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
+        var css = Math.max(1, window.innerWidth * window.innerHeight);
+        var maxPixels = isMobile ? 1600000 : 2800000;   // about 1600x1000 / 2200x1270
+        return Math.max(0.75, Math.min(dpr, Math.sqrt(maxPixels / css)));
+      }
+
+      // ---- stop the browser from scrolling, zooming, or showing menus while playing ----
+      var stop = function (e) { e.preventDefault(); };
+      document.addEventListener("gesturestart", stop, { passive: false });     // iOS pinch
+      document.addEventListener("dblclick", stop, { passive: false });
+      canvas.addEventListener("contextmenu", stop);
+      canvas.addEventListener("touchmove", stop, { passive: false });
+      window.addEventListener("keydown", function (e) {
+        if ([" ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].indexOf(e.key) >= 0) e.preventDefault();
+      });
+      // Inside an iframe, keys only reach the game once it has focus.
+      canvas.addEventListener("pointerdown", function () { canvas.focus(); });
+
+      // ---- fullscreen (hidden where the browser has none, e.g. iPhone Safari) ----
+      var root = document.documentElement;
+      var canFs = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+      if (canFs) fsButton.hidden = false;
+      fsButton.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+      fsButton.addEventListener("click", function (e) {
+        e.stopPropagation();
+        var inFs = document.fullscreenElement || document.webkitFullscreenElement;
+        if (inFs) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+        else (root.requestFullscreen || root.webkitRequestFullscreen).call(root);
+        canvas.focus();
+      });
+
+      function showError(msg) {
+        document.getElementById("error-text").textContent = msg;
+        document.getElementById("error").hidden = false;
+        loading.hidden = true;
+      }
+
+      // Unity calls this for warnings and errors. Warnings go to the console only.
+      function unityShowBanner(msg, type) {
+        if (type === "error") showError(msg);
+        else console.warn(msg);
+      }
+
+      var buildUrl = "Build";
+      var loaderUrl = buildUrl + "/{{{ LOADER_FILENAME }}}";
+      var config = {
+        arguments: [],
+        dataUrl: buildUrl + "/{{{ DATA_FILENAME }}}",
+        frameworkUrl: buildUrl + "/{{{ FRAMEWORK_FILENAME }}}",
+#if USE_THREADS
+        workerUrl: buildUrl + "/{{{ WORKER_FILENAME }}}",
+#endif
+#if USE_WASM
+        codeUrl: buildUrl + "/{{{ CODE_FILENAME }}}",
+#endif
+#if MEMORY_FILENAME
+        memoryUrl: buildUrl + "/{{{ MEMORY_FILENAME }}}",
+#endif
+#if SYMBOLS_FILENAME
+        symbolsUrl: buildUrl + "/{{{ SYMBOLS_FILENAME }}}",
+#endif
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+        productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+        productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+        showBanner: unityShowBanner,
+        devicePixelRatio: pickDpr(),
+        matchWebGLToCanvasSize: true,
+      };
+
+      var instance = null;
+      var resizeTimer = 0;
+      window.addEventListener("resize", function () {
+        // Rotating a phone changes the best pixel ratio too.
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(function () {
+          if (instance && instance.Module) instance.Module.devicePixelRatio = pickDpr();
+        }, 150);
+      });
+
+      function setProgress(p) {
+        var pct = Math.round(p * 100);
+        barFill.style.width = pct + "%";
+        loadingText.textContent = pct < 90 ? "よみこみ中… " + pct + "%" : "コタツをあたためています…";
+      }
+
+      var script = document.createElement("script");
+      script.src = loaderUrl;
+      script.onload = function () {
+        createUnityInstance(canvas, config, setProgress).then(function (unity) {
+          instance = unity;
+          loading.classList.add("done");
+          setTimeout(function () { loading.hidden = true; }, 400);
+          canvas.focus();
+        }).catch(function (message) {
+          showError("起動できませんでした。\n" + message);
+        });
+      };
+      script.onerror = function () {
+        showError("ゲームファイルを読み込めませんでした。Build フォルダもアップロードされているか確認してください。");
+      };
+      document.body.appendChild(script);
+    })();
+  </script>
+</body>
+</html>

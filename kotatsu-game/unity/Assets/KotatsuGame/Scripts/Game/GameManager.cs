@@ -38,7 +38,7 @@ namespace KotatsuGame
         void Awake()
         {
             I = this;
-            Application.targetFrameRate = 60;
+            ApplyPlatformQuality();
             Factory.T = tuning;
             LoadCheckpoints();
 
@@ -152,13 +152,47 @@ namespace KotatsuGame
             PlayerPrefs.Save();
         }
 
+        /// <summary>Phones get shorter shadows and no MSAA. 1 on PC.</summary>
+        public static float ShadowScale = 1f;
+
+        /// <summary>
+        /// Frame pacing and quality per platform.
+        /// Web: the browser drives the frame loop (requestAnimationFrame), so targetFrameRate must be -1
+        /// and vSync off; any other value makes Unity skip frames on its own timer and stutter.
+        /// Phones (Application.isMobilePlatform is true for a phone browser too): lighter shadows, no MSAA.
+        /// </summary>
+        static void ApplyPlatformQuality()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            Application.targetFrameRate = -1;
+            QualitySettings.vSyncCount = 0;
+#else
+            Application.targetFrameRate = 60;
+#endif
+            if (Application.isMobilePlatform)
+            {
+                ShadowScale = 0.6f;
+                SetPipelineProperty("msaaSampleCount", 1);
+                QualitySettings.antiAliasing = 0;
+            }
+        }
+
         /// <summary>URP keeps shadow distance on the pipeline asset; set it by reflection so no URP reference is needed.</summary>
         public static void SetShadowDistance(float d)
         {
+            d *= ShadowScale;
+            if (GraphicsSettings.currentRenderPipeline == null) { QualitySettings.shadowDistance = d; return; }
+            SetPipelineProperty("shadowDistance", d);
+        }
+
+        static void SetPipelineProperty(string name, object value)
+        {
             var rp = GraphicsSettings.currentRenderPipeline;
-            if (rp == null) { QualitySettings.shadowDistance = d; return; }
-            var prop = rp.GetType().GetProperty("shadowDistance", BindingFlags.Public | BindingFlags.Instance);
-            if (prop != null && prop.CanWrite) prop.SetValue(rp, d);
+            if (rp == null) return;
+            var prop = rp.GetType().GetProperty(name, BindingFlags.Public | BindingFlags.Instance);
+            if (prop == null || !prop.CanWrite) return;
+            try { prop.SetValue(rp, Convert.ChangeType(value, prop.PropertyType)); }
+            catch (Exception) { }
         }
     }
 }

@@ -1,0 +1,12 @@
+<!--
+  Managed Stripping Level = High removes code that is only reached through reflection.
+  GameManager sets shadowDistance / msaaSampleCount on the URP asset by reflection, so keep it.
+-->
+<linker>
+  <assembly fullname="Unity.RenderPipelines.Universal.Runtime" ignoreIfMissing="1">
+    <type fullname="UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset" preserve="all" />
+  </assembly>
+  <assembly fullname="Assembly-CSharp">
+    <type fullname="KotatsuGame.*" preserve="all" />
+  </assembly>
+</linker>

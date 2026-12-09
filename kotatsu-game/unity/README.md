@@ -6,16 +6,79 @@
 ## 動かし方（はじめて）
 
 1. Unity Hub で **Unity 6（6000.0 LTS 以降）** を使い、テンプレート **「Universal 3D」** で新しいプロジェクトを作る。
-2. このフォルダの `Assets/KotatsuGame` を、作ったプロジェクトの `Assets/` の中へまるごとコピーする。
+2. このフォルダの `Assets/KotatsuGame` と `Assets/WebGLTemplates` を、作ったプロジェクトの `Assets/` の中へまるごとコピーする。
+   Unity Hub でそのバージョンに **Web Build Support** モジュールも入れておく（Hub → インストール → 歯車 → モジュールを加える）。
 3. Unity に戻ると読み込み後に自動でセットアップが走り、`Assets/KotatsuGame/Kotatsu.unity` が開く。
    （開かなければメニュー **Kotatsu → Setup** を押す）
 4. ▶ Play。スタート画面なしで、居間でコタツが回っているところから始まる。
 
-## Web に出す
+## Web に出す（自分のサイトに埋め込む・スマホ／PC 両対応）
 
-1. **File → Build Profiles**（Unity 6）で **Web** を選び **Switch Platform**。
-2. **Build** で出力したフォルダを、unityroom / itch.io などにアップロード。
-   圧縮は gzip ＋ decompression fallback にしてあるので、たいていのサイトでそのまま動きます。
+### ビルド
+
+メニュー **Kotatsu → Webビルド (どのサーバーでも動く)** を押すだけです。
+Web 用の設定をすべて入れてからビルドし、終わると `Builds/Web/` フォルダが開きます。
+（Build Profiles で Switch Platform していなくても、このメニューが Web に切り替えてビルドします）
+
+| メニュー | 中身 |
+|---|---|
+| Kotatsu → Web設定を適用 (スマホ+PC) | 設定だけ入れる（自分で Build Profiles からビルドしたいとき） |
+| Kotatsu → Webビルド (どのサーバーでも動く) | gzip ＋ 展開フォールバック → `Builds/Web/`。**まずはこれ** |
+| Kotatsu → Webビルド (Brotli・最小サイズ) | いちばん小さいが、**HTTPS** とサーバーのヘッダー設定が必須 → `Builds/WebBrotli/` |
+
+コマンドラインからも作れます（エディタを開かずに）:
+
+```
+Unity -batchmode -quit -projectPath <プロジェクト> -buildTarget WebGL \
+      -executeMethod KotatsuGame.EditorTools.KotatsuWebBuild.BuildFromCommandLine [-buildPath Builds/Web] [-brotli]
+```
+
+入る設定（`Editor/KotatsuWebBuild.cs`）:
+
+- 圧縮 gzip ＋ decompression fallback（ヘッダーを設定できないサーバーや GitHub Pages でも動く）、Data Caching オン（2回目からはすぐ起動）、ファイル名をハッシュに（更新しても古いキャッシュを掴まない）
+- エンジンコードの削減、Managed Stripping **High**（リフレクションで触る URP の設定は `link.xml` で保護）、IL2CPP サイズ優先、Release は Disk Size LTO、例外は「明示的に投げたものだけ」
+- メモリは 64 MB から必要に応じて増やす（最大 1 GB）。古い iPhone でタブが落ちにくくするため
+- グラフィックスは WebGL 2 のみ、タブを隠したら一時停止、Unity 6 ではスプラッシュ非表示
+- 自作の Web テンプレート **Kotatsu**（`Assets/WebGLTemplates/Kotatsu`）を使用
+
+### Web テンプレート（`index.html`）がやっていること
+
+- 画面いっぱいにゲームを表示。スマホの縦持ち・横持ちどちらも可（回転するとカメラが合わせる）
+- スクロール・ピンチ拡大・ダブルタップ拡大・引っぱって更新・長押しメニューを止める
+- 解像度の上限（スマホ 1.5 倍、PC 2 倍、総ピクセル数にも上限）。重い端末では URL に `?dpr=1` を付けるとさらに軽くなる
+- 読み込みバー、エラー表示と再読み込みボタン、全画面ボタン（全画面に対応していない iPhone では出ない）
+- iframe の中でもクリック／タップでキー入力が届く
+
+ゲーム側（`GameManager`）でも、Web ではブラウザに合わせたフレーム管理（`targetFrameRate = -1`）にし、
+スマホでは影の距離を短く・アンチエイリアスをオフにして軽くしています。
+
+### 自分のサイトに置く
+
+1. `Builds/Web/` の **中身をまるごと**（`index.html`・`Build/`・`TemplateData/`・`.htaccess` など）サイトの好きな場所にアップロード。
+   例: `https://あなたのサイト/games/kotatsu/`
+2. その `index.html` を直接開けば、スマホでも PC でも全画面で遊べます。
+3. ページの一部に埋め込むときは、同梱の **`embed-example.html`** の「ここから〜ここまで」をコピーして貼る。
+   - PC: ボタンを押すとその場の枠（16:9）で遊べる。押すまで重いファイルを読まないのでページは軽いまま
+   - スマホ: 小さな枠だと遊びにくく、なぞるとページがスクロールできなくなるので、ゲームのページへ移動して全画面で遊ぶ
+
+いちばん簡単な埋め込みは iframe だけです:
+
+```html
+<iframe src="/games/kotatsu/index.html" title="回転コタツ"
+        style="width:100%; aspect-ratio:16/9; border:0"
+        allow="fullscreen; autoplay; gamepad" allowfullscreen></iframe>
+```
+
+### サーバーについて
+
+- **gzip 版（Builds/Web）はどこでも動きます。** ヘッダーを送れるサーバーなら少し速く起動します。
+  - Apache 系のレンタルサーバー: 同梱の `.htaccess` がそのまま効く（見えない隠しファイルなので、アップロード漏れに注意）
+  - IIS / Azure: 同梱の `web.config` で拡張子 `.unityweb` を配信できるようにしてある
+  - Netlify / Vercel / Cloudflare Pages / GitHub Pages: 設定なしでも動く
+- **Brotli 版**は HTTPS 必須で、`*.br` ファイルに `Content-Encoding: br` を付ける設定が必要（Apache なら同梱の `.htaccess`）。
+  付いていないと起動しないので、うまくいかなければ gzip 版を使ってください。
+- 別のドメインに置いたゲームを iframe で読むのは問題ありません（`allow="fullscreen"` を付けること）。
+- 進行（到達した再開地点）はブラウザの保存領域に残ります。ゲームを置く URL（ドメイン）を変えると引き継がれません。
 
 ## 操作
 
@@ -58,7 +121,10 @@
 | `Scripts/World/Factory.cs` | 家具・人・車・建物・山などの形 |
 | `Scripts/Core/*` | 形のメッシュ、色ごとのマテリアル、Prop（呑める物）の共通部品 |
 | `Scripts/UI/Hud.cs` | 画面表示（回転数メーター、ポップアップ、スティック、再開地点の選択） |
-| `Editor/KotatsuSetup.cs` | シーン・マテリアル作成と Web 用設定 |
+| `Editor/KotatsuSetup.cs` | シーン・マテリアル作成 |
+| `Editor/KotatsuWebBuild.cs` | Web 用の設定と、ワンクリック／コマンドラインのビルド |
+| `link.xml` | コード削減（Stripping High）で消されては困るものの指定 |
+| `../WebGLTemplates/Kotatsu/` | スマホ／PC 両対応の Web ページ（読み込み画面・全画面ボタン・埋め込み見本） |
 | `Resources/KotatsuFont.ttf` | 日本語フォント（M PLUS Rounded 1c を使う文字だけに削ったもの、OFL） |
 
 ## 軽さのための工夫
@@ -72,6 +138,7 @@
 
 このコードはクラウド環境で書いたため、**Unity エディタ上ではまだ一度も動かしていません**。
 Unity 2021.3 の API に対してコンパイルが通ることだけ確認済みです（Unity 6 専用の分岐は未確認）。
+Web ビルドも実際には作れていません。Web テンプレートの読み込み画面は、ブラウザ（スマホ・PC の表示サイズ）で偽の読み込み処理を使って表示だけ確認しました。
 最初の Play で、見た目・難易度・敵の挙動を一緒に調整していく前提の試作です。
 
 - 敵や人は建物をすり抜けることがある（経路探索なし）。

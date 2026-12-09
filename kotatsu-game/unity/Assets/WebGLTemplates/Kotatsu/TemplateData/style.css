@@ -1,0 +1,138 @@
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #2b1d16;
+  color: #fff4e0;
+  font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  /* no pull-to-refresh, no rubber band, no text selection or long-press callouts */
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+}
+
+#game {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh; /* phone browsers: the height without the address bar jumping */
+}
+
+#unity-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #2b1d16;
+  outline: none;
+  touch-action: none;
+}
+
+/* ---------- loading ---------- */
+#loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: radial-gradient(circle at 50% 40%, #5a3a28 0%, #2b1d16 70%);
+  transition: opacity .4s;
+}
+#loading.done { opacity: 0; }
+
+.kotatsu {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  animation: spin 0.9s linear infinite;
+}
+.kotatsu .quilt {
+  position: absolute;
+  inset: 0;
+  background: #c8463c;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 6px #e0704a;
+}
+.kotatsu .top {
+  position: absolute;
+  inset: 14px;
+  z-index: 1;
+  background: #b98a55;
+  border-radius: 4px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.title {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-shadow: 0 3px 0 #000a;
+}
+.bar {
+  width: min(320px, 70vw);
+  height: 12px;
+  border-radius: 6px;
+  background: #0006;
+  overflow: hidden;
+}
+#bar-fill {
+  width: 0;
+  height: 100%;
+  background: linear-gradient(90deg, #ffb347, #ff6b3d);
+  transition: width .2s;
+}
+#loading-text { font-size: 14px; opacity: .9; }
+.hint { font-size: 13px; opacity: .65; }
+body.touch #hint-pc, body.desktop #hint-touch { display: none; }
+
+/* ---------- error ---------- */
+#error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 24px;
+  background: #2b1d16;
+  text-align: center;
+}
+#error[hidden], #loading[hidden], #fullscreen[hidden] { display: none; }
+#error .msg { white-space: pre-line; max-width: 34em; line-height: 1.6; }
+#error button {
+  font: inherit;
+  padding: 10px 22px;
+  border: 0;
+  border-radius: 8px;
+  background: #ff6b3d;
+  color: #fff;
+}
+
+/* ---------- fullscreen button ---------- */
+#fullscreen {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: #0007;
+  color: #fff;
+  opacity: .7;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#fullscreen:hover { opacity: 1; }
