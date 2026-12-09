@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<style>
+  html,body{margin:0;width:1280px;height:720px;overflow:hidden;background:#222;font-family:"IPAGothic","WenQuanYi Zen Hei",sans-serif}
+  canvas{display:block}
+  #hud{position:absolute;inset:0;pointer-events:none}
+  .rpm{position:absolute;left:24px;top:20px;width:360px;background:rgba(20,16,30,.78);border-radius:14px;padding:12px 16px;color:#fff;border:3px solid #ffcf3f}
+  .rpm .t{font-size:15px;letter-spacing:2px;color:#ffcf3f}
+  .rpm .v{font-size:44px;font-weight:bold;line-height:1.05}
+  .rpm .v small{font-size:18px;margin-left:6px;color:#ccc}
+  .bar{position:relative;height:16px;background:#3a3448;border-radius:8px;margin-top:6px;overflow:visible}
+  .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:linear-gradient(90deg,#4fd1ff,#ffd84f,#ff5a3c)}
+  .bar b{position:absolute;top:-4px;width:3px;height:24px;background:#fff}
+  .ticks{position:relative;height:18px;font-size:11px;color:#ddd}
+  .ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap;top:4px}
+  .ticks span.on{color:#ffcf3f;font-weight:bold}
+  .lvl{display:inline-block;margin-top:2px;background:#ff5a3c;color:#fff;padding:1px 10px;border-radius:10px;font-size:15px}
+  .eat{position:absolute;right:24px;top:20px;background:rgba(20,16,30,.78);border-radius:14px;padding:10px 18px;color:#fff;text-align:right;border:3px solid #fff}
+  .eat .t{font-size:14px;color:#aaa;letter-spacing:2px}
+  .eat .v{font-size:40px;font-weight:bold}
+  .eat .last{font-size:15px;color:#ffcf3f}
+  .cap{position:absolute;left:24px;bottom:20px;background:#fff;color:#222;padding:8px 18px;border-radius:8px;font-size:22px;font-weight:bold;box-shadow:4px 4px 0 #ff5a3c}
+  .cap small{display:block;font-size:14px;font-weight:normal;color:#555}
+  .pop{position:absolute;transform:translate(-50%,-50%);font-weight:bold;color:#fff;white-space:nowrap;
+       -webkit-text-stroke:2px #222;paint-order:stroke fill;text-shadow:3px 3px 0 #222}
+  .pop.big{font-size:46px;color:#ffe14f}
+  .pop.mid{font-size:28px}
+  .pop.plus{font-size:22px;color:#7dff8a}
+  .pop.red{font-size:30px;color:#ff6a5a}
+  .warn{position:absolute;right:24px;bottom:22px;background:#c8102e;color:#fff;font-size:20px;font-weight:bold;padding:8px 16px;border-radius:8px;border:3px solid #fff}
+</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+</head><body><div id="hud"></div>
+<script type="module" src="./scenes.js"></script>
+</body></html>
