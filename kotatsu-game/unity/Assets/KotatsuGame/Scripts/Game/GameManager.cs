@@ -7,58 +7,55 @@ namespace KotatsuGame
 {
     /// <summary>
     /// Put this on one empty GameObject in an empty scene (menu Kotatsu &gt; Setup does it for you).
-    /// It builds the whole game from code: no title screen, the kotatsu is already spinning.
+    /// It builds the whole game from code: no title screen, the kotatsu is already spinning in stage 1.
+    /// Clear a stage by swallowing most of what is in it; RPM 0 is game over.
     /// </summary>
     public class GameManager : MonoBehaviour
     {
         public static GameManager I;
 
         public Tuning tuning = new Tuning();
-        [Tooltip("チェックすると到達済みの再開地点を消して最初から")] public bool resetProgressOnStart;
+        [Tooltip("チェックするとクリア記録を消して始める")] public bool resetProgressOnStart;
 
         [Serializable]
-        public class Checkpoint
+        public class StageRecord
         {
-            public bool unlocked;
-            public float x, z, size, rpm;
-            public int count;
+            public bool cleared;
+            public float bestTime;
         }
 
-        public Checkpoint[] checkpoints;
-        KotatsuController kotatsu;
-        EnemyDirector director;
-        World world;
-        Hud hud;
-        float zoneCheckT;
-        int currentZone;
-        const string SaveKey = "kotatsu_checkpoints_v1";
+        [Serializable] class SaveData { public StageRecord[] stages; }
 
-        [Serializable] class SaveData { public Checkpoint[] cps; }
+        public StageRecord[] records;
+        public int StageIndex { get; private set; }
+        public float PlayTime { get; private set; }
+
+        KotatsuController kotatsu;
+        Stage stage;
+        Hud hud;
+        bool policeCame, cleared;
+        const string SaveKey = "kotatsu_stages_v1";
 
         void Awake()
         {
             I = this;
             ApplyPlatformQuality();
             Factory.T = tuning;
-            LoadCheckpoints();
+            LoadRecords();
 
             SetupLighting();
-            world = World.Create();
-            world.transform.SetParent(transform, false);
+            stage = Stage.Create();
+            stage.transform.SetParent(transform, false);
             kotatsu = KotatsuController.Create(tuning);
             kotatsu.transform.SetParent(transform, false);
-            director = new GameObject("EnemyDirector").AddComponent<EnemyDirector>();
-            director.transform.SetParent(transform, false);
-            director.T = tuning;
             CameraRig.Create(kotatsu);
             gameObject.AddComponent<InputReader>();
             hud = Hud.Create(tuning);
 
-            kotatsu.OnSwallowed += p => { if (director.active) director.heat++; };
             kotatsu.OnDied += () => Invoke(nameof(ShowGameOver), 1.6f);
         }
 
-        void Start() => StartFrom(0);
+        void Start() => StartStage(0);
 
         void SetupLighting()
         {
@@ -80,75 +77,74 @@ namespace KotatsuGame
             RenderSettings.fogColor = CameraRig.Sky;
         }
 
-        /// <summary>Restart the whole world from checkpoint i (0 = living room).</summary>
-        public void StartFrom(int i)
+        /// <summary>(Re)start stage i from the beginning.</summary>
+        public void StartStage(int i)
         {
             CancelInvoke();
-            var cp = checkpoints[Mathf.Clamp(i, 0, checkpoints.Length - 1)];
-            if (!cp.unlocked) cp = checkpoints[0];
-            director.ResetAll();
-            world.ResetWorld();
-            Vector3 pos = i == 0 ? World.StartPos : new Vector3(cp.x, 0f, cp.z);
-            float size = i == 0 ? tuning.startSize : cp.size;
-            float rpm = i == 0 ? tuning.startRpm : Mathf.Max(cp.rpm, tuning.startRpm * 2f);
-            kotatsu.Begin(pos, size, rpm, i == 0 ? 0 : cp.count);
-            director.active = i > 0;
-            currentZone = World.ZoneIndex(pos);
+            StageIndex = Mathf.Clamp(i, 0, Stages.All.Length - 1);
+            var def = Stages.All[StageIndex];
+            stage.Load(def);
+            kotatsu.Begin(def.start, tuning.startRpm);
+            PlayTime = 0f;
+            policeCame = false;
+            cleared = false;
             CameraRig.I.Snap();
-            hud.HideGameOver();
-            hud.Big(i == 0 ? "ゴゴゴゴゴ…" : World.ZoneNames[i] + "から再開！", 2.2f);
-            CameraRig.Shake(i == 0 ? 0.6f : 0.2f);
+            hud.HideResult();
+            hud.Big(def.title + "　" + def.name, 2.2f);
+            CameraRig.Shake(0.6f);
         }
 
         void Update()
         {
-            if (kotatsu == null || kotatsu.Dead) return;
-            zoneCheckT -= Time.deltaTime;
-            if (zoneCheckT > 0f) return;
-            zoneCheckT = 0.5f;
-            int z = World.ZoneIndex(kotatsu.transform.position);
-            if (z > 0 && !director.active)
+            if (kotatsu == null || kotatsu.Dead || cleared) return;
+            PlayTime += Time.deltaTime;
+            float pct = stage.Progress * 100f;
+
+            if (!policeCame && StageIndex == 0 && pct >= tuning.policePercent)
             {
-                director.active = true;
-                hud.Toast("外に出た！ 警察が出動した…");
+                policeCame = true;
+                HomeBuilder.SpawnPolice(stage.Root, 0);
+                HomeBuilder.SpawnPolice(stage.Root, 1);
+                hud.Message("玄関から警察が来た！");
             }
-            if (z > currentZone)
-            {
-                currentZone = z;
-                var cp = checkpoints[z];
-                if (!cp.unlocked)
-                {
-                    cp.unlocked = true;
-                    var p = kotatsu.transform.position;
-                    cp.x = p.x; cp.z = p.z; cp.size = kotatsu.Size; cp.rpm = kotatsu.Rpm; cp.count = kotatsu.Count;
-                    SaveCheckpoints();
-                    hud.Toast("▶ " + World.ZoneNames[z] + " に到達！ 再開地点に追加");
-                }
-                else hud.Toast("▶ " + World.ZoneNames[z]);
-            }
+
+            if (pct >= tuning.clearPercent) Clear();
         }
 
-        void ShowGameOver() => hud.ShowGameOver(kotatsu, checkpoints);
-
-        void LoadCheckpoints()
+        void Clear()
         {
-            checkpoints = null;
+            cleared = true;
+            kotatsu.Paused = true;
+            var r = records[StageIndex];
+            bool best = !r.cleared || PlayTime < r.bestTime;
+            r.cleared = true;
+            if (best) r.bestTime = PlayTime;
+            SaveRecords();
+            hud.Big("ステージクリア！", 3f);
+            CameraRig.Shake(0.4f);
+            Invoke(nameof(ShowClear), 1.6f);
+        }
+
+        void ShowClear() => hud.ShowResult(true, kotatsu, stage, PlayTime, records);
+        void ShowGameOver() => hud.ShowResult(false, kotatsu, stage, PlayTime, records);
+
+        void LoadRecords()
+        {
+            records = null;
             if (!resetProgressOnStart && PlayerPrefs.HasKey(SaveKey))
             {
-                try { checkpoints = JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString(SaveKey)).cps; }
-                catch (Exception) { checkpoints = null; }
+                try { records = JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString(SaveKey)).stages; }
+                catch (Exception) { records = null; }
             }
-            if (checkpoints == null || checkpoints.Length != World.ZoneNames.Length)
-            {
-                checkpoints = new Checkpoint[World.ZoneNames.Length];
-                for (int i = 0; i < checkpoints.Length; i++) checkpoints[i] = new Checkpoint();
-            }
-            checkpoints[0].unlocked = true;
+            var fresh = new StageRecord[Stages.All.Length];
+            for (int i = 0; i < fresh.Length; i++)
+                fresh[i] = records != null && i < records.Length && records[i] != null ? records[i] : new StageRecord();
+            records = fresh;
         }
 
-        void SaveCheckpoints()
+        void SaveRecords()
         {
-            PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(new SaveData { cps = checkpoints }));
+            PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(new SaveData { stages = records }));
             PlayerPrefs.Save();
         }
 

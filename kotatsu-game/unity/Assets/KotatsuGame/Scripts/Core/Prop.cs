@@ -8,7 +8,7 @@ namespace KotatsuGame
     public class Prop : MonoBehaviour
     {
         public string displayName = "なにか";
-        [Tooltip("大きさの目安(m)。コタツの大きさ以下なら呑める")] public float bulk = 1f;
+        [Tooltip("大きさの目安(m)。大きいほど呑むのに高い回転数が要る")] public float bulk = 1f;
         [Tooltip("0なら壊せない。この回転数以上で体当たりすると壊れる")] public int breakRpm;
         public bool swallowable = true;
         public PropKind kind;
@@ -17,6 +17,7 @@ namespace KotatsuGame
         public Color pantsColor = new Color(0.2f, 0.22f, 0.3f);
 
         [System.NonSerialized] public bool gone;
+        [System.NonSerialized] public bool counted; // part of the stage's "swallow N%" goal
         [System.NonSerialized] public Collider col;
         [System.NonSerialized] public Transform visual;
 
@@ -94,7 +95,7 @@ namespace KotatsuGame
         }
     }
 
-    /// <summary>People and animals: wander about, run away when the kotatsu can eat them.</summary>
+    /// <summary>Pets and bystanders: wander about, run away when the kotatsu can eat them.</summary>
     public class Wanderer : MonoBehaviour
     {
         public float speed = 1.2f;
@@ -127,11 +128,11 @@ namespace KotatsuGame
             var to = transform.position - k.transform.position;
             to.y = 0f;
             float d = to.magnitude;
-            float act = k.ViewRadius;
+            float act = KotatsuController.ViewRadius;
             if (d > act) return;
             float dt = Time.deltaTime;
 
-            bool flee = !k.Dead && d < k.Radius * 3f + 4f * scale && k.CanSwallowBulk(prop.bulk * 0.85f);
+            bool flee = !k.Dead && d < k.Radius * 3f + 4f * scale && k.CanSwallow(prop);
             if (flee) dir = to / Mathf.Max(d, 0.01f);
             else
             {

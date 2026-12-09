@@ -8,48 +8,52 @@ namespace KotatsuGame
     public class Tuning
     {
         [Header("回転数 (RPM)")]
-        public float startRpm = 320f;
-        public float maxRpm = 9999f;
-        [Tooltip("毎秒、必ず減る回転数")] public float rpmDecayBase = 7f;
-        [Tooltip("毎秒、今の回転数に対して減る割合")] public float rpmDecayRate = 0.012f;
-        [Tooltip("呑んだときの最低ボーナス")] public float gainBase = 10f;
-        [Tooltip("自分と同じ大きさの物を呑んだときの追加ボーナス")] public float gainScale = 70f;
-        public float personBonus = 1.6f;
-        public float enemyBonus = 2.5f;
+        public float startRpm = 300f;
+        public float maxRpm = 3000f;
+        [Tooltip("毎秒、必ず減る回転数")] public float rpmDecayBase = 6f;
+        [Tooltip("毎秒、今の回転数に対して減る割合")] public float rpmDecayRate = 0.01f;
+        [Tooltip("呑んだときの最低ボーナス")] public float gainBase = 12f;
+        [Tooltip("物の大きさ 1m あたりの追加ボーナス")] public float gainPerBulk = 40f;
+        public float personBonus = 1.5f;
+        public float enemyBonus = 2f;
         public float breakGain = 15f;
-        public float flickGain = 40f;
         public float bumpLoss = 8f;
 
-        [Header("破壊できる回転数のライン")]
+        [Header("呑みこめる大きさ（コタツの大きさは変わらない）")]
+        [Tooltip("この大きさ(m)までは最初から呑める")] public float freeBulk = 0.35f;
+        [Tooltip("それより 1m 大きいごとに必要になる回転数")] public float rpmPerBulk = 1000f;
+
+        [Header("壊せる回転数")]
         public int rpmFusuma = 250;
-        public int rpmGlass = 700;
         public int rpmInnerWall = 600;
-        public int rpmOuterWall = 900;
+        public int rpmGlass = 700;
+        [Tooltip("家ステージの外壁は壊れない。外のステージ用")] public int rpmOuterWall = 900;
         public int rpmFence = 1200;
-        public int rpmFlickPerson = 1500;
         public int rpmHouse = 2200;
-        public int rpmFlickCar = 2500;
         public int rpmBuilding = 4000;
-        [Tooltip("自分の何倍の大きさまで壊せるか")] public float breakSizeRatio = 5f;
 
-        [Header("大きさ")]
-        public float startSize = 1f;
-        [Tooltip("自分の大きさ×この値 までの物を呑める")] public float swallowRatio = 1f;
-        [Tooltip("呑んだ物の体積がどれだけ自分に足されるか")] public float growthK = 1.2f;
+        [Header("移動（回転数が上がるほど速い）")]
+        public float baseSpeed = 2.4f;
+        public float speedPerRpm = 0.0022f;
+        public float maxSpeed = 9f;
+        public float accel = 10f;
 
-        [Header("移動")]
-        public float baseSpeed = 2.6f;
-        public float speedPerRpm = 0.0016f;
-        public float accel = 9f;
+        [Header("敵（回転数がこれ未満だと襲ってくる・以上だと逃げる）")]
+        public int powerBrother = 250;
+        public int powerSister = 600;
+        public int powerGrandma = 800;
+        public int powerGrandpa = 1000;
+        public int powerFather = 1300;
+        public int powerPolice = 1500;
+        public int powerMother = 1800;
+        [Tooltip("強い敵がコタツに気づく距離(m)")] public float aggroRange = 9f;
+        [Tooltip("弱い敵が逃げ出す距離(m)")] public float fleeRange = 6f;
 
-        [Header("敵")]
-        public int maxEnemies = 14;
-        public int heatPerEnemy = 12;
-        public float spawnInterval = 2.2f;
-        public int momWaveEvery = 120;
-        public int dmgPolice = 110;
-        public int dmgMom = 130;
-        public int dmgCar = 260;
-        public float stunTime = 5f;
+        [Header("ステージ")]
+        [Tooltip("家の中の物をこの割合(%)呑みこんだらクリア")] public int clearPercent = 90;
+        [Tooltip("この割合(%)まで進むと警察がやってくる")] public int policePercent = 50;
+
+        /// <summary>RPM needed to swallow an object of this size, rounded to 50.</summary>
+        public int NeedRpm(float bulk) => Mathf.Max(0, Mathf.CeilToInt((bulk - freeBulk) * rpmPerBulk / 50f) * 50);
     }
 }

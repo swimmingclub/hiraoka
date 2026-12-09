@@ -3,57 +3,68 @@ using UnityEngine;
 
 namespace KotatsuGame
 {
-    public enum EnemyType { Police, Mom, PoliceCar }
-
     /// <summary>
-    /// Police officers, police cars and "mothers from all over Japan".
-    /// They chase and hit the kotatsu (lowers RPM). With enough RPM the kotatsu flicks them away;
-    /// a flicked enemy lies dizzy for a while and can then be swallowed.
+    /// Family members and police. Each has a "power" in RPM:
+    ///  - kotatsu RPM below it → the enemy is stronger: it comes at the kotatsu and hits it (RPM goes down).
+    ///  - kotatsu RPM at or above it → the enemy is weaker: it runs away, and can be swallowed when caught.
+    /// A marker above the head shows which: red ▼ = strong, blue ▼ = weak.
     /// </summary>
     public class Enemy : MonoBehaviour
     {
         public static readonly List<Enemy> All = new List<Enemy>();
 
-        enum St { Chase, Windup, Cool, Fly, Stun }
+        enum St { Idle, Chase, Windup, Cool, Flee }
 
-        public EnemyType type;
-        public int flickRpm;
+        public int power, dmg;
+        public float speed = 3f;
+        public string hitLabel = "バシッ！";
         [System.NonSerialized] public Prop prop;
 
         St st;
-        float t, scale, radius, speed, phase, range;
-        int dmg;
-        string hitLabel;
-        Vector3 vel, chargeDir;
+        float t, phase, steerT, seeT, scale, aggro, flee;
+        bool weak, wasWeak, alerted, sees;
+        Vector3 home, wanderDir, steerDir;
+        Renderer marker;
+        static Material strongMat, weakMat;
+        static readonly RaycastHit[] hits = new RaycastHit[8];
 
         void OnEnable() { All.Add(this); }
         void OnDisable() { All.Remove(this); }
 
-        public void Setup(EnemyType ty, float sc, Tuning T)
+        public static Enemy Make(GameObject go, int power, int dmg, float speed, string hitLabel, Tuning T)
         {
-            type = ty;
-            scale = sc;
+            var e = go.AddComponent<Enemy>();
+            e.power = power;
+            e.dmg = dmg;
+            e.speed = speed;
+            e.hitLabel = hitLabel;
+            e.aggro = T.aggroRange;
+            e.flee = T.fleeRange;
+            return e;
+        }
+
+        void Start()
+        {
             prop = GetComponent<Prop>();
-            prop.swallowable = false;
+            prop.kind = PropKind.Enemy;
+            if (prop.col) prop.col.isTrigger = true; // walks through the kotatsu's space to hit it
+            var w = GetComponent<Wanderer>(); if (w) Destroy(w);
+            scale = transform.localScale.x;
+            home = transform.position;
             phase = Random.value * 10f;
-            switch (ty)
-            {
-                case EnemyType.Police:
-                    speed = 3.4f; dmg = T.dmgPolice; flickRpm = T.rpmFlickPerson; radius = 0.3f; range = 0.7f; hitLabel = "警棒でゴンッ！";
-                    break;
-                case EnemyType.Mom:
-                    speed = 3.8f; dmg = T.dmgMom; flickRpm = T.rpmFlickPerson; radius = 0.3f; range = 0.7f; hitLabel = "おたまでバシッ！";
-                    break;
-                default:
-                    speed = 9f; dmg = T.dmgCar; flickRpm = T.rpmFlickCar; radius = 1.1f; range = 0.2f; hitLabel = "パトカーがドカン！";
-                    break;
-            }
-            float s = Mathf.Sqrt(sc);
-            speed *= s;
-            dmg = Mathf.RoundToInt(dmg * Mathf.Lerp(1f, s, 0.3f));
-            radius *= sc;
-            range *= sc;
-            st = St.Chase;
+            wanderDir = Vector3.zero;
+            t = Random.Range(0.5f, 2f);
+
+            if (strongMat == null) { strongMat = Mats.Unlit(new Color(1f, 0.25f, 0.2f)); weakMat = Mats.Unlit(new Color(0.35f, 0.75f, 1f)); }
+            var m = new GameObject("marker");
+            m.transform.SetParent(transform, false);
+            m.transform.localPosition = new Vector3(0f, 2.15f, 0f);
+            m.transform.localRotation = Quaternion.Euler(180f, 0f, 0f);
+            m.transform.localScale = new Vector3(0.28f, 0.3f, 0.28f);
+            m.AddComponent<MeshFilter>().sharedMesh = MeshKit.Prism(4, 0f);
+            marker = m.AddComponent<MeshRenderer>();
+            marker.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            marker.sharedMaterial = strongMat;
         }
 
         void Update()
@@ -62,90 +73,131 @@ namespace KotatsuGame
             if (k == null || prop == null || prop.gone) return;
             float dt = Time.deltaTime;
             phase += dt * 10f;
+
+            weak = k.Rpm >= power;
+            prop.swallowable = weak;
+            marker.sharedMaterial = weak ? weakMat : strongMat;
+            marker.transform.localPosition = new Vector3(0f, 2.15f + Mathf.Sin(phase * 0.4f) * 0.06f, 0f);
+            if (weak != wasWeak && alerted && Hud.I)
+                Hud.I.Popup(weak ? "ひぃっ！" : "反撃だ！", transform.position + Vector3.up * 2.2f * scale, weak ? Hud.Blue : Hud.Red);
+            wasWeak = weak;
+
             var to = k.transform.position - transform.position;
             to.y = 0f;
             float d = to.magnitude;
             var dir = d > 0.001f ? to / d : Vector3.forward;
-            float gap = d - k.Radius - radius;
+            float gap = d - k.Radius - 0.3f * scale;
 
-            if (k.Dead && st != St.Fly)
+            if (k.Dead || k.Paused) { st = St.Idle; Pose(0f, 0.3f); return; }
+
+            if (weak)
             {
-                Bob(0.3f, 0f);
-                return;
+                if (st == St.Windup || st == St.Cool || st == St.Chase) st = St.Idle;
+                if (d < flee) { st = St.Flee; alerted = true; }
+                else if (st == St.Flee && d > flee * 1.6f) st = St.Idle;
+            }
+            else if (st == St.Flee || st == St.Idle)
+            {
+                seeT -= dt;
+                if (seeT <= 0f) { seeT = 0.25f; sees = d < aggro && CanSee(k, d); }
+                if (sees) { st = St.Chase; alerted = true; }
             }
 
             switch (st)
             {
+                case St.Idle:
+                    t -= dt;
+                    if (t <= 0f)
+                    {
+                        t = Random.Range(1.5f, 3.5f);
+                        var back = home - transform.position; back.y = 0f;
+                        wanderDir = back.magnitude > 2.5f ? back.normalized
+                            : Random.value < 0.4f ? Vector3.zero : Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward;
+                    }
+                    if (wanderDir != Vector3.zero) Walk(wanderDir, speed * 0.35f, dt);
+                    Pose(0f, wanderDir == Vector3.zero ? 0.2f : 0.6f);
+                    break;
+
+                case St.Flee:
+                    Walk(-dir, speed * 1.1f, dt);
+                    Pose(-10f, 1.4f);
+                    break;
+
                 case St.Chase:
-                    if (gap < 0.15f * scale && k.CanFlick(this)) { Flick(-dir, k); break; }
-                    if (type == EnemyType.PoliceCar)
-                    {
-                        if (chargeDir == Vector3.zero) chargeDir = dir;
-                        chargeDir = Vector3.RotateTowards(chargeDir, dir, 1.6f * dt, 0f);
-                        Move(chargeDir, speed, dt);
-                        if (gap < range) { k.TakeHit(dmg, chargeDir, hitLabel); st = St.Cool; t = 1.6f; }
-                    }
-                    else
-                    {
-                        Move(dir, speed, dt);
-                        if (gap < range) { st = St.Windup; t = 0.35f; }
-                    }
-                    Bob(1f, 0f);
+                    if (d > aggro * 1.5f) { st = St.Idle; break; }
+                    Walk(dir, speed, dt);
+                    Pose(0f, 1f);
+                    if (gap < 0.5f) { st = St.Windup; t = 0.35f; }
                     break;
 
                 case St.Windup:
                     t -= dt;
                     Face(dir, dt);
-                    if (gap < 0.15f * scale && k.CanFlick(this)) { Flick(-dir, k); break; }
-                    Lean(-25f);
+                    Pose(-25f, 0f);
                     if (t <= 0f)
                     {
-                        if (gap < range + 0.5f * scale) k.TakeHit(dmg, dir, hitLabel);
+                        if (gap < 1.0f) k.TakeHit(dmg, dir, hitLabel);
                         st = St.Cool;
-                        t = 0.9f;
-                        Lean(30f);
+                        t = 1.0f;
                     }
                     break;
 
                 case St.Cool:
                     t -= dt;
-                    if (type == EnemyType.PoliceCar) Move(chargeDir, speed, dt);
-                    else Move(-dir, speed * 0.4f, dt);
-                    if (gap < 0.15f * scale && k.CanFlick(this)) { Flick(-dir, k); break; }
-                    if (t <= 0f) { st = St.Chase; Lean(0f); }
-                    break;
-
-                case St.Fly:
-                    vel.y -= 22f * Mathf.Sqrt(scale) * dt;
-                    transform.position += vel * dt;
-                    if (prop.visual) prop.visual.Rotate(new Vector3(540f, 0f, 300f) * dt, Space.Self);
-                    if (transform.position.y <= 0f)
-                    {
-                        var p = transform.position; p.y = 0f; transform.position = p;
-                        st = St.Stun;
-                        t = k.T.stunTime;
-                        prop.swallowable = true;
-                        if (prop.visual) { prop.visual.localRotation = Quaternion.Euler(-90f, 0f, 0f); prop.visual.localPosition = Vector3.up * 0.2f; }
-                    }
-                    break;
-
-                case St.Stun:
-                    t -= dt;
-                    if (prop.visual) prop.visual.localRotation = Quaternion.Euler(-90f, phase * 30f, 0f);
-                    if (t <= 0f)
-                    {
-                        st = St.Chase;
-                        prop.swallowable = false;
-                        if (prop.visual) { prop.visual.localRotation = Quaternion.identity; prop.visual.localPosition = Vector3.zero; }
-                    }
+                    Walk(-dir, speed * 0.4f, dt);
+                    Pose(25f, 0.3f);
+                    if (t <= 0f) st = St.Chase;
                     break;
             }
         }
 
-        void Move(Vector3 dir, float sp, float dt)
+        /// <summary>True unless a wall is between this enemy and the kotatsu (furniture doesn't block the view).</summary>
+        bool CanSee(KotatsuController k, float d)
         {
-            transform.position += dir * sp * dt;
-            Face(dir, dt);
+            var from = transform.position + Vector3.up * 1.2f * scale;
+            var to = k.transform.position + Vector3.up * 0.4f;
+            int n = Physics.RaycastNonAlloc(from, to - from, hits, (to - from).magnitude, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                var p = hits[i].collider.GetComponent<Prop>();
+                if (p != null && p.kind == PropKind.Wall && !p.gone) return false;
+            }
+            return true;
+        }
+
+        /// <summary>Walk roughly in dir, turning away from walls and furniture (there is no navmesh).</summary>
+        void Walk(Vector3 dir, float sp, float dt)
+        {
+            steerT -= dt;
+            if (steerT <= 0f)
+            {
+                steerT = 0.15f;
+                steerDir = Vector3.zero;
+                foreach (float a in Angles)
+                {
+                    var c = Quaternion.Euler(0f, a, 0f) * dir;
+                    if (!Blocked(c)) { steerDir = c; break; }
+                }
+            }
+            if (steerDir == Vector3.zero) return;
+            transform.position += steerDir * sp * dt;
+            Face(steerDir, dt);
+        }
+
+        static readonly float[] Angles = { 0f, 35f, -35f, 70f, -70f, 110f, -110f, 150f, -150f };
+
+        bool Blocked(Vector3 dir)
+        {
+            var origin = transform.position + Vector3.up * 0.5f * scale;
+            int n = Physics.SphereCastNonAlloc(origin, 0.22f * scale, dir, hits, 0.55f * scale, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                if (hits[i].rigidbody != null) continue;              // the kotatsu
+                if (hits[i].transform.IsChildOf(transform)) continue;
+                if (hits[i].distance <= 0f) continue;                  // already overlapping: let it walk out
+                return true;
+            }
+            return false;
         }
 
         void Face(Vector3 dir, float dt)
@@ -154,91 +206,11 @@ namespace KotatsuGame
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dir), 8f * dt);
         }
 
-        void Bob(float amount, float lean)
+        void Pose(float lean, float bob)
         {
-            if (prop.visual == null || type == EnemyType.PoliceCar) return;
-            prop.visual.localPosition = Vector3.up * Mathf.Abs(Mathf.Sin(phase)) * 0.1f * amount;
-        }
-
-        void Lean(float deg)
-        {
-            if (prop.visual == null || type == EnemyType.PoliceCar) return;
-            prop.visual.localRotation = Quaternion.Euler(deg, 0f, 0f);
-        }
-
-        void Flick(Vector3 away, KotatsuController k)
-        {
-            st = St.Fly;
-            float s = Mathf.Sqrt(scale);
-            vel = (away * (8f + k.Rpm / 350f) + Vector3.up * 9f) * s;
-            transform.position += Vector3.up * 0.05f;
-            k.OnFlick(this);
-            if (Hud.I) Hud.I.Popup("はじいた！", transform.position + Vector3.up * 2f * scale, Hud.Yellow, true);
-        }
-    }
-
-    /// <summary>Sends enemies after the kotatsu once it has left the house. More swallowing = more heat.</summary>
-    public class EnemyDirector : MonoBehaviour
-    {
-        public Tuning T;
-        public bool active;
-        public int heat;
-        float spawnT = 3f;
-        int nextWave;
-
-        public void ResetAll()
-        {
-            for (int i = Enemy.All.Count - 1; i >= 0; i--)
-                if (Enemy.All[i]) Destroy(Enemy.All[i].gameObject);
-            Enemy.All.Clear();
-            active = false;
-            heat = 0;
-            spawnT = 3f;
-            nextWave = T.momWaveEvery;
-        }
-
-        void Update()
-        {
-            var k = KotatsuController.I;
-            if (!active || k == null || k.Dead) return;
-
-            spawnT -= Time.deltaTime;
-            int max = Mathf.Min(T.maxEnemies, 2 + heat / Mathf.Max(1, T.heatPerEnemy));
-            if (spawnT <= 0f && Enemy.All.Count < max)
-            {
-                spawnT = T.spawnInterval;
-                float r = Random.value;
-                var type = r < 0.45f ? EnemyType.Police : r < 0.85f || heat < 20 ? EnemyType.Mom : EnemyType.PoliceCar;
-                Spawn(type, k, Random.value * Mathf.PI * 2f);
-            }
-
-            if (heat >= nextWave)
-            {
-                nextWave += T.momWaveEvery;
-                float a0 = Random.value * Mathf.PI * 2f;
-                for (int i = 0; i < 6; i++) Spawn(EnemyType.Mom, k, a0 + i * 0.25f);
-                if (Hud.I) Hud.I.Toast("全国のお母さんが集結！");
-            }
-
-            float far = k.ViewRadius * 2.5f;
-            for (int i = Enemy.All.Count - 1; i >= 0; i--)
-            {
-                var e = Enemy.All[i];
-                if (e && (e.transform.position - k.transform.position).sqrMagnitude > far * far) Destroy(e.gameObject);
-            }
-        }
-
-        public void Spawn(EnemyType type, KotatsuController k, float angle)
-        {
-            float sc = type == EnemyType.PoliceCar
-                ? Mathf.Max(1f, k.Size / 3.2f * Random.Range(0.7f, 1.3f))
-                : Mathf.Max(1f, k.Size / 1.1f * Random.Range(0.7f, 1.25f));
-            float dist = k.ViewRadius * 0.55f;
-            var pos = k.transform.position + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * dist;
-            var go = type == EnemyType.PoliceCar ? Factory.PoliceCar(World.I.Dynamic, pos, 0f, sc)
-                : Factory.EnemyPerson(World.I.Dynamic, pos, type == EnemyType.Mom, sc, Random.Range(0, 100000));
-            var e = go.AddComponent<Enemy>();
-            e.Setup(type, sc, T);
+            if (prop.visual == null) return;
+            prop.visual.localPosition = Vector3.up * Mathf.Abs(Mathf.Sin(phase)) * 0.1f * bob;
+            prop.visual.localRotation = Quaternion.Euler(lean, 0f, 0f);
         }
     }
 }

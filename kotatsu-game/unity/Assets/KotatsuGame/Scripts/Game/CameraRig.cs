@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace KotatsuGame
 {
-    /// <summary>Fixed-angle follow camera that pulls back as the kotatsu grows. Screen up = world north.</summary>
+    /// <summary>Fixed-angle follow camera. Screen up = world north.</summary>
     public class CameraRig : MonoBehaviour
     {
         public static CameraRig I;
@@ -31,7 +31,7 @@ namespace KotatsuGame
 
         float WantedDist()
         {
-            float d = 6.5f + target.Size * 6.5f;
+            float d = 6.5f + KotatsuController.Size * 6.5f;
             if (cam.aspect < 1f) d *= 1.25f / Mathf.Max(cam.aspect, 0.45f) * 0.8f; // portrait phones see less sideways
             return d;
         }
@@ -52,15 +52,15 @@ namespace KotatsuGame
             focus = Vector3.Lerp(focus, target.transform.position, 1f - Mathf.Exp(-8f * dt));
             dist = Mathf.Lerp(dist, WantedDist(), 1f - Mathf.Exp(-2f * dt));
             var rot = Quaternion.Euler(Pitch, 0f, 0f);
-            var pos = focus + Vector3.up * target.Size * 0.3f - rot * Vector3.forward * dist;
+            var pos = focus + Vector3.up * KotatsuController.Size * 0.3f - rot * Vector3.forward * dist;
             if (shake > 0f)
             {
-                pos += Random.insideUnitSphere * shake * 0.25f * Mathf.Sqrt(target.Size);
+                pos += Random.insideUnitSphere * shake * 0.25f * Mathf.Sqrt(KotatsuController.Size);
                 shake = Mathf.MoveTowards(shake, 0f, dt * 1.8f);
             }
             transform.SetPositionAndRotation(pos, rot);
 
-            float view = target.ViewRadius;
+            float view = KotatsuController.ViewRadius;
             cam.nearClipPlane = Mathf.Max(0.1f, dist * 0.02f);
             cam.farClipPlane = dist + view * 1.6f;
             RenderSettings.fogStartDistance = dist + view * 0.55f;

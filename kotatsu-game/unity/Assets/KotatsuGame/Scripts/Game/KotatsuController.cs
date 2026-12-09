@@ -3,15 +3,20 @@ using UnityEngine;
 
 namespace KotatsuGame
 {
-    /// <summary>The player: a spinning kotatsu that swallows things and grows.</summary>
+    /// <summary>
+    /// The player: a spinning kotatsu. Its size never changes; swallowing raises the RPM, and a higher RPM
+    /// means a faster kotatsu that can swallow bigger things and scare stronger enemies.
+    /// </summary>
     public class KotatsuController : MonoBehaviour
     {
         public static KotatsuController I;
 
         public Tuning T;
-        public float Rpm, Size = 1f, MaxRpm, MaxSize;
+        public float Rpm, MaxRpm;
+        public const float Size = 1f;
         public int Count;
         public bool Dead;
+        [System.NonSerialized] public bool Paused; // stage cleared: stop everything but the spin
         public string LastName = "";
 
         public System.Action<Prop> OnSwallowed;
@@ -23,12 +28,12 @@ namespace KotatsuGame
         readonly List<Transform> trails = new List<Transform>();
         readonly List<GameObject> stuck = new List<GameObject>();
         readonly Collider[] buf = new Collider[512];
-        float visSize = 1f, spinAngle, spinVel, gulp, bumpCd, wobble;
+        float spinAngle, spinVel, gulp, bumpCd, wobble, hintCd;
         Vector3 knock;
 
         public float Radius => 0.85f * Size;
-        public float ViewRadius => Mathf.Max(55f, Size * 24f);
-        public float MaxSpeed => (T.baseSpeed + Rpm * T.speedPerRpm) * Mathf.Pow(Size, 0.8f);
+        public const float ViewRadius = 40f;
+        public float MaxSpeed => Mathf.Min(T.maxSpeed, T.baseSpeed + Rpm * T.speedPerRpm);
 
         static readonly Color Futon = Mats.Hex("#d63a2f"), Stripe = Mats.Hex("#a82a22"), Cream = Mats.Hex("#f3e3c3"),
             Wood = Mats.Hex("#9a6433"), Tan = Mats.Hex("#b5874e"), Mikan = Mats.Hex("#ff9a1f"), Tea = Mats.Hex("#3d6b55");
@@ -79,6 +84,9 @@ namespace KotatsuGame
                 .Ball(0.1f, 0.69f, 0.13f, 0.17f, Mikan)
                 .Prism(7, 0.85f, -0.35f, 0.49f, -0.28f, 0.12f, 0.12f, 0.12f, Tea);
             var vis = pb.Make("kotatsu_mesh", spinner, Vector3.zero, 0f, "kotatsu", collider: false);
+            body.localScale = Vector3.one * Size;
+            sc.radius = Radius;
+            sc.center = new Vector3(0f, 0.3f * Size, 0f);
             foreach (var r in vis.GetComponentsInChildren<MeshRenderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
 
             var trailMat = Mats.Unlit(new Color(1f, 1f, 0.92f));
@@ -99,29 +107,20 @@ namespace KotatsuGame
             }
         }
 
-        public void Begin(Vector3 pos, float size, float rpm, int count)
+        public void Begin(Vector3 pos, float rpm)
         {
             foreach (var g in stuck) if (g) Destroy(g);
             stuck.Clear();
             transform.position = new Vector3(pos.x, 0f, pos.z);
             rb.position = transform.position;
             SetVel(Vector3.zero);
-            Size = visSize = size;
             Rpm = rpm;
-            Count = count;
+            Count = 0;
             MaxRpm = rpm;
-            MaxSize = size;
             Dead = false;
+            Paused = false;
             knock = Vector3.zero;
             LastName = "";
-            ApplySize();
-        }
-
-        void ApplySize()
-        {
-            body.localScale = Vector3.one * visSize;
-            sc.radius = 0.85f * visSize;
-            sc.center = new Vector3(0f, 0.3f * visSize, 0f);
         }
 
         Vector3 GetVel()
@@ -144,13 +143,13 @@ namespace KotatsuGame
 
         void FixedUpdate()
         {
-            if (Dead) { SetVel(Vector3.Lerp(GetVel(), Vector3.zero, 0.1f)); return; }
+            if (Dead || Paused) { SetVel(Vector3.Lerp(GetVel(), Vector3.zero, 0.1f)); return; }
             var input = InputReader.Move;
             var target = new Vector3(input.x, 0f, input.y) * MaxSpeed;
             var v = GetVel();
             v.y = 0f;
-            v = Vector3.MoveTowards(v, target, T.accel * Mathf.Sqrt(Size) * Time.fixedDeltaTime);
-            knock = Vector3.MoveTowards(knock, Vector3.zero, 18f * Mathf.Sqrt(Size) * Time.fixedDeltaTime);
+            v = Vector3.MoveTowards(v, target, T.accel * Time.fixedDeltaTime);
+            knock = Vector3.MoveTowards(knock, Vector3.zero, 18f * Time.fixedDeltaTime);
             SetVel(v + knock);
         }
 
@@ -158,19 +157,17 @@ namespace KotatsuGame
         {
             float dt = Time.deltaTime;
             bumpCd -= dt;
+            hintCd -= dt;
 
-            if (!Dead)
+            if (!Dead && !Paused)
             {
                 Rpm -= (T.rpmDecayBase + Rpm * T.rpmDecayRate) * dt;
                 if (Rpm <= 0f) { Rpm = 0f; Die(); }
                 MaxRpm = Mathf.Max(MaxRpm, Rpm);
-                MaxSize = Mathf.Max(MaxSize, Size);
             }
 
             // visuals
-            visSize = Mathf.Lerp(visSize, Size, 1f - Mathf.Exp(-5f * dt));
             gulp = Mathf.MoveTowards(gulp, 0f, dt * 3f);
-            ApplySize();
             float targetSpin = Dead ? 0f : 4f + Mathf.Sqrt(Rpm) * 0.6f;
             spinVel = Mathf.Lerp(spinVel, Mathf.Min(targetSpin, 40f), 1f - Mathf.Exp(-3f * dt));
             spinAngle += spinVel * dt * Mathf.Rad2Deg;
@@ -187,7 +184,7 @@ namespace KotatsuGame
                 trails[i].Rotate(0f, spinVel * dt * Mathf.Rad2Deg * (1.1f + i * 0.15f), 0f, Space.Self);
             }
 
-            if (!Dead) Sweep();
+            if (!Dead && !Paused) Sweep();
         }
 
         /// <summary>Everything touching the kotatsu gets swallowed or smashed.</summary>
@@ -204,21 +201,28 @@ namespace KotatsuGame
                 if (p == null || p.gone) continue;
                 if (CanSwallow(p)) Swallow(p);
                 else if (CanBreak(p)) Break(p);
+                else if (hintCd <= 0f && Hud.I)
+                {
+                    // tell the player how far they are from eating / breaking what they just bumped into
+                    int need = p.kind == PropKind.Enemy ? 0 : p.swallowable ? NeedRpm(p) : p.breakRpm;
+                    if (need > Rpm)
+                    {
+                        hintCd = 1.2f;
+                        Hud.I.Popup(p.displayName + " あと " + Mathf.CeilToInt(need - Rpm) + " RPM", col.bounds.center + Vector3.up * 0.8f, Color.white);
+                    }
+                }
             }
         }
 
-        public bool CanSwallowBulk(float bulk) => bulk <= Size * T.swallowRatio;
-
-        public bool CanSwallow(Prop p)
+        public int NeedRpm(Prop p)
         {
-            if (!p.swallowable || p.gone) return false;
-            float ratio = p.kind == PropKind.Enemy ? 1.3f : 1f;
-            return p.bulk <= Size * T.swallowRatio * ratio;
+            if (p.kind == PropKind.Enemy) { var e = p.GetComponent<Enemy>(); return e ? e.power : 0; }
+            return T.NeedRpm(p.bulk);
         }
 
-        public bool CanBreak(Prop p) => p.breakRpm > 0 && Rpm >= p.breakRpm && p.bulk <= Size * T.breakSizeRatio;
+        public bool CanSwallow(Prop p) => p.swallowable && !p.gone && Rpm >= NeedRpm(p);
 
-        public bool CanFlick(Enemy e) => !Dead && Rpm >= e.flickRpm && Size >= e.prop.bulk * 0.55f;
+        public bool CanBreak(Prop p) => p.breakRpm > 0 && Rpm >= p.breakRpm;
 
         void Swallow(Prop p)
         {
@@ -227,60 +231,51 @@ namespace KotatsuGame
             var w = p.GetComponent<Wanderer>(); if (w) w.enabled = false;
             var e = p.GetComponent<Enemy>(); if (e) e.enabled = false;
             var d = p.GetComponent<Debris>(); if (d) Destroy(d);
-            if (World.I) World.I.MarkGone(p.id);
-            p.transform.SetParent(World.I ? World.I.Dynamic : null, true);
+            p.transform.SetParent(Stage.I ? Stage.I.Dynamic : null, true);
             var anim = p.gameObject.AddComponent<SwallowAnim>();
             anim.target = transform;
             anim.targetSize = Size;
 
             Count++;
-            float gain = T.gainBase + T.gainScale * Mathf.Clamp(p.bulk / Size, 0.02f, 1.5f);
+            float gain = T.gainBase + T.gainPerBulk * p.bulk;
             if (p.kind == PropKind.Person) gain *= T.personBonus;
             if (p.kind == PropKind.Enemy) gain *= T.enemyBonus;
             Rpm = Mathf.Min(T.maxRpm, Rpm + gain);
-            float s3 = Size * Size * Size + T.growthK * p.bulk * p.bulk * p.bulk;
-            Size = Mathf.Pow(s3, 1f / 3f);
             gulp = 1f;
             LastName = p.displayName;
             if (Hud.I) Hud.I.Popup("+1 " + p.displayName, p.transform.position + Vector3.up * p.bulk, Hud.Green);
-            if ((p.kind == PropKind.Person || p.kind == PropKind.Enemy) && p.bulk > Size * 0.3f) AddStuckLegs(p);
+            if (p.kind == PropKind.Person || p.kind == PropKind.Enemy) AddStuckLegs(p);
+            if (Stage.I) Stage.I.OnEaten(p);
             OnSwallowed?.Invoke(p);
         }
 
         void Break(Prop p)
         {
             p.gone = true;
-            if (World.I) World.I.MarkGone(p.id);
             var b = p.col ? p.col.bounds : new Bounds(p.transform.position, Vector3.one * p.bulk);
             int pieces = Mathf.Clamp(Mathf.RoundToInt(p.bulk * 2f), 3, 7);
             float piece = Mathf.Clamp(p.bulk * 0.3f, 0.12f, 1000f);
             var away = b.center - transform.position;
             away.y = 0f;
             away = away.sqrMagnitude > 0.001f ? away.normalized : Random.onUnitSphere;
-            var parent = World.I ? World.I.Dynamic : null;
+            var parent = Stage.I ? Stage.I.Dynamic : null;
             for (int i = 0; i < pieces; i++)
             {
                 var pos = new Vector3(Random.Range(b.min.x, b.max.x), Random.Range(b.min.y, b.max.y), Random.Range(b.min.z, b.max.z));
                 var size = new Vector3(Random.Range(0.6f, 1.2f), Random.Range(0.4f, 0.9f), Random.Range(0.3f, 0.8f)) * piece;
-                World.SpawnDebris(parent, pos, size, p.debrisColor, (away + Random.insideUnitSphere * 0.7f + Vector3.up * 0.8f) * (5f + Rpm / 400f) * Mathf.Sqrt(piece / 0.3f));
+                Stage.SpawnDebris(parent, pos, size, p.debrisColor, (away + Random.insideUnitSphere * 0.7f + Vector3.up * 0.8f) * (5f + Rpm / 400f) * Mathf.Sqrt(piece / 0.3f));
             }
             Rpm = Mathf.Min(T.maxRpm, Rpm + T.breakGain);
             if (Hud.I) Hud.I.Popup(p.displayName + " 破壊！", b.center + Vector3.up * b.extents.y, Hud.Red);
-            CameraRig.Shake(0.25f + Mathf.Min(p.bulk / Size, 1f) * 0.4f);
+            CameraRig.Shake(0.25f + Mathf.Min(p.bulk, 1f) * 0.4f);
             Destroy(p.gameObject);
-        }
-
-        public void OnFlick(Enemy e)
-        {
-            Rpm = Mathf.Min(T.maxRpm, Rpm + T.flickGain);
-            CameraRig.Shake(0.3f);
         }
 
         public void TakeHit(int dmg, Vector3 dirToKotatsu, string label)
         {
             if (Dead) return;
             Rpm = Mathf.Max(0f, Rpm - dmg);
-            knock = dirToKotatsu.normalized * 7f * Mathf.Sqrt(Size);
+            knock = dirToKotatsu.normalized * 7f;
             CameraRig.Shake(0.5f);
             if (Hud.I)
             {
@@ -293,7 +288,7 @@ namespace KotatsuGame
         void OnCollisionEnter(Collision c)
         {
             if (Dead || bumpCd > 0f) return;
-            if (c.relativeVelocity.magnitude < 3.5f * Mathf.Sqrt(Size)) return;
+            if (c.relativeVelocity.magnitude < 3.5f) return;
             bumpCd = 0.6f;
             Rpm = Mathf.Max(0f, Rpm - T.bumpLoss);
             CameraRig.Shake(0.15f);

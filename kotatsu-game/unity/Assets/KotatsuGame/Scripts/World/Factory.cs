@@ -147,6 +147,22 @@ namespace KotatsuGame
             return go;
         }
 
+        /// <summary>
+        /// A named character used as an enemy (family, police). style: 0 normal, 1 police, 2 apron.
+        /// item: 0 none, 1 frying pan, 2 ladle, 3 baton. Add an <see cref="Enemy"/> to make it move.
+        /// </summary>
+        public static GameObject Character(Transform parent, Vector3 pos, float rotY, string name, float scale,
+            Color shirt, Color pants, Color hair, int style = 0, int item = 0)
+        {
+            var pb = new PB();
+            PersonParts(pb, shirt, pants, hair, style, item, item != 0);
+            var go = Fin(pb, name, parent, pos, rotY, 1.1f, PropKind.Enemy,
+                "chr" + ColorUtility.ToHtmlStringRGB(shirt) + ColorUtility.ToHtmlStringRGB(pants) + ColorUtility.ToHtmlStringRGB(hair) + style + item,
+                trigger: true, scale: scale, swallowable: false);
+            go.GetComponent<Prop>().pantsColor = pants;
+            return go;
+        }
+
         public static GameObject Cat(Transform parent, Vector3 pos, float rotY, int seed, bool dog = false)
         {
             var r = new System.Random(seed);
@@ -363,7 +379,7 @@ namespace KotatsuGame
         public enum WallType { Exterior, Interior, Fusuma, Glass, Door }
 
         /// <summary>A straight wall from a to b, split into ~1.5 m panels so you can punch holes in it.</summary>
-        public static void Wall(Transform parent, Vector2 a, Vector2 b, WallType type, List<Transform> registry = null, float height = 2.5f)
+        public static void Wall(Transform parent, Vector2 a, Vector2 b, WallType type, List<Transform> registry = null, float height = 2.5f, bool solid = false)
         {
             float len = Vector2.Distance(a, b);
             if (len < 0.05f) return;
@@ -382,6 +398,7 @@ namespace KotatsuGame
                 case WallType.Glass: main = H("#bfe3f2"); trim = H("#d0d0d0"); name = "窓ガラス"; rpm = T.rpmGlass; break;
                 default: main = H("#7a4e2b"); trim = H("#c9a46a"); name = "ドア"; rpm = T.rpmGlass; break;
             }
+            if (solid) rpm = 0; // a stage boundary: never breaks
             for (int i = 0; i < n; i++)
             {
                 var mid = a + dir * (seg * (i + 0.5f));
